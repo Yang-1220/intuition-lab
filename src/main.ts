@@ -9,15 +9,15 @@ type Face = {depth:number; draw:()=>void}
 const app = document.querySelector<HTMLDivElement>('#app')!
 app.innerHTML = `
 <header>
-  <div class="brand"><span class="logo">I.</span><div><b>二维数组 · 指针</b><small>INTUITION LAB · 直觉实验室</small></div></div>
-  <span class="edition">实验 01</span>
+  <button class="brand" id="libraryopen" aria-label="打开实验目录"><span class="logo">I.</span><div><b>二维数组 · 指针 <span class="brand-chevron">⌄</span></b><small>INTUITION LAB · 实验目录</small></div></button>
+  <span class="edition">实验 02</span>
   <md-filled-tonal-button id="help">原理</md-filled-tonal-button>
   <md-filled-tonal-button id="full">⛶ 全屏</md-filled-tonal-button>
 </header>
 <main class="workspace">
   <section class="scene" id="scene">
     <div class="codefocus"><div class="codehead"><span>当前表达式</span><code>int b[3][4]</code><span id="stepcount" class="stepcount">1 / 5</span></div><code class="expression" id="expr" aria-live="polite"></code><div class="codefoot"><div class="codecaption" id="codecaption"></div><md-filled-tonal-button class="compare-link" id="compareopen" aria-label="同地址步长对比实验">步长对比 ↗</md-filled-tonal-button></div></div>
-    <canvas id="view" aria-label="拖动旋转三维数组与指针，双指缩放"></canvas>
+    <canvas id="view" aria-label="拖动旋转三维数组与指针，双指缩放。自由实验可用下方按钮选择行列"></canvas>
     <span class="hint" id="modelhint" role="status">拖动旋转 · 双指缩放</span>
     <div class="views" aria-label="模型视角">
       <div class="viewgroup"><button data-view="iso" class="selected">立体</button><button data-view="top">俯视</button><button data-view="side">侧视</button></div>
@@ -35,11 +35,13 @@ app.innerHTML = `
       </div>
       <div class="compare" id="compare"></div>
     </div>
-    <div class="stepbar"><div class="timeline" id="timeline" aria-label="跳转步骤"></div><span class="step-hint">加减同级 · * 降级</span></div>
+    <div class="stepbar"><div class="timeline" id="timeline" aria-label="跳转步骤"></div><span class="step-hint">加减同级 · * 降级</span></div><div class="pickbar" id="pickbar" hidden aria-label="自由实验快捷选择"></div>
     <div class="learning-actions" aria-label="主动学习"><md-filled-button id="mode" aria-pressed="false"><svg slot="icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3v7l-5 8a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-8V3M7 16h10"/><circle cx="12" cy="18" r=".6" fill="currentColor"/></svg><span id="modelabel">自由实验</span></md-filled-button><md-filled-tonal-button id="quizopen"><svg slot="icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="3"/><path d="M9 4V2h6v2M9 12l2 2 4-4M9 18h6"/></svg>理解自测</md-filled-tonal-button></div>
     <div class="nav"><md-filled-tonal-button id="back">← 上一步</md-filled-tonal-button><md-filled-button id="next"></md-filled-button></div>
   </aside>
 </main>
+<dialog id="librarybox" aria-labelledby="librarytitle"><div class="dialoghead"><span class="kicker">INTUITION LAB</span><button class="dialogclose" id="libraryclose" aria-label="关闭">×</button></div><h2 id="librarytitle">直觉实验目录</h2><p>从变量和地址开始，逐渐进入数组与多级指针。</p><div class="lab-list"><button id="basicopen" class="lab-entry"><span class="lab-num">01</span><span><b>基础指针 · 地址与取值</b><small>理解 &amp;、*、指针变量和间接修改</small></span><span aria-hidden="true">›</span></button><button id="arrayopen" class="lab-entry"><span class="lab-num">02</span><span><b>二维数组 · 指针</b><small>选行 → 选列 → 访问格子</small></span><span aria-hidden="true">›</span></button></div></dialog>
+<dialog id="basicbox" aria-labelledby="basictitle"><div class="dialoghead"><span class="kicker">实验 01 · 基础指针</span><button class="dialogclose" id="basicclose" aria-label="关闭">×</button></div><h2 id="basictitle">指针不是它指向的值</h2><div class="basic-code" id="basiccode" aria-live="polite"></div><div class="basic-memory" id="basicmemory"></div><p id="basicexplain" role="status"></p><div class="basic-actions"><md-filled-tonal-button id="basicbind">p = &amp;a</md-filled-tonal-button><md-filled-tonal-button id="basicread">读取 *p</md-filled-tonal-button><md-filled-button id="basicwrite">*p = 9</md-filled-button><md-filled-tonal-button id="basicreset">重置</md-filled-tonal-button></div><p class="basic-note">示意地址：a 位于1000，p 位于2000；地址大小与真实机器有关。</p><div class="end"><md-filled-tonal-button id="basicback">返回目录</md-filled-tonal-button></div></dialog>
 <dialog id="details">
   <h2>加减是同级移动，星号是降级进入。</h2>
   <p>先选行，再进入这行选列，最后进入格子访问数据。笔尖表示起始位置，笔的姿态表示选择的层级。横笔选整行，立笔选一个元素。</p>
@@ -154,13 +156,13 @@ function renderExpression(){
 }
 function stateFor(n:number){const s=steps[n];return {row:s.row,col:s.col,angle:s.angle,fade:n===4?0:1}}
 function setStep(n:number,instant=false,replay=false){
- step=Math.max(0,Math.min(4,n));showLevel();const s=steps[step]
+ step=Math.max(0,Math.min(4,n));showLevel();const s=steps[step];showPicker()
  $('stepcount').textContent=(step+1)+' / 5';renderExpression();$('codecaption').textContent=s.caption;$('compareopen').classList.toggle('recommended',step===2)
  $('heading').textContent=s.title;$('explain').textContent=s.desc;$('address').textContent=s.addr
  $('addresslabel').textContent=step===4?'读取的值':'示例地址';$('stride').textContent=s.stride;$('type').textContent=s.type;$('compare').textContent=s.note
  $('modelhint').textContent=free?(step<2?'点任意一行选行 · 拖动旋转':step<4?'点当前行的格子选列 · 拖动旋转':'已读取数据 · 可重新实验'):'拖动旋转 · 点击代码重播'
  $('slide').scrollTop=0;$<HTMLButtonElement>('back').disabled=step===0
- $('next').textContent=['+'+chosenRow+' 选第'+chosenRow+'行','* 降级进入列','+'+chosenCol+' 选第'+chosenCol+'列','* 进入格子','↻ 重新实验'][step]
+ $('next').textContent=free?['确认第'+chosenRow+'行','* 降级进入列','确认第'+chosenCol+'列','* 进入格子','↻ 重新实验'][step]:['+'+chosenRow+' 选第'+chosenRow+'行','* 降级进入列','+'+chosenCol+' 选第'+chosenCol+'列','* 进入格子','↻ 重新实验'][step]
  Array.from(timeline.children).forEach((b,i)=>{b.classList.toggle('selected',i===step);b.setAttribute('aria-current',i===step?'step':'false');b.setAttribute('aria-label',steps[i].short+' '+steps[i].expr)})
  target=stateFor(step)
  if(raf)cancelAnimationFrame(raf)
@@ -186,11 +188,23 @@ function pickCell(clientX:number,clientY:number):{row:number;col:number}|null{
  }
  return hit
 }
+function chooseIndex(index:number){
+ if(!free||step===4)return
+ if(step<2){chosenRow=index;chosenCol=0;steps=buildSteps(chosenRow,chosenCol);setStep(1)}
+ else{chosenCol=index;steps=buildSteps(chosenRow,chosenCol);setStep(3)}
+}
+function showPicker(){
+ const bar=$('pickbar');bar.hidden=!free||step===4;bar.replaceChildren();if(bar.hidden)return
+ const rows=step<2,caption=document.createElement('span');caption.textContent=rows?'选行':'选列';bar.append(caption)
+ for(let i=0;i<(rows?3:4);i++){
+  const b=document.createElement('button');b.type='button';b.textContent=String(i);const selected=(rows?steps[step].row:steps[step].col)===i;b.setAttribute('aria-pressed',String(selected));b.setAttribute('aria-label',(rows?'选择行 ':'选择列 ')+i);b.onclick=()=>chooseIndex(i);bar.append(b)
+ }
+}
 function selectCell(x:number,y:number){
  if(!free||step===4)return
  const cell=pickCell(x,y);if(!cell)return
- if(step<2){chosenRow=cell.row;chosenCol=0;steps=buildSteps(chosenRow,chosenCol);setStep(1)}
- else if(cell.row===chosenRow){chosenCol=cell.col;steps=buildSteps(chosenRow,chosenCol);setStep(3)}
+ if(step<2)chooseIndex(cell.row)
+ else if(cell.row===chosenRow)chooseIndex(cell.col)
  else $('modelhint').textContent='只能选当前行的列；返回上一级可换行'
 }
 function view(name:string){if(name==='top'){yaw=0;pitch=Math.PI/2-.002}else if(name==='side'){yaw=0;pitch=.035}else{yaw=.22;pitch=.72}document.querySelectorAll<HTMLElement>('[data-view]').forEach(b=>{b.classList.toggle('selected',b.dataset.view===name);b.setAttribute('aria-pressed',String(b.dataset.view===name))});draw()}
@@ -210,6 +224,25 @@ $('help').onclick=()=>details.showModal()
 $('closehelp').onclick=()=>details.close()
 
 const compareBox=$<HTMLDialogElement>('comparebox'),quizBox=$<HTMLDialogElement>('quizbox')
+const libraryBox=$<HTMLDialogElement>('librarybox'),basicBox=$<HTMLDialogElement>('basicbox')
+$('libraryopen').onclick=()=>libraryBox.showModal()
+$('libraryclose').onclick=()=>libraryBox.close()
+$('arrayopen').onclick=()=>libraryBox.close()
+$('basicopen').onclick=()=>{libraryBox.close();renderBasic();basicBox.showModal()}
+$('basicclose').onclick=()=>basicBox.close()
+$('basicback').onclick=()=>{basicBox.close();libraryBox.showModal()}
+let aValue=5,bound=false,basicAction='init'
+function renderBasic(){
+ const codes:Record<string,string>={init:'int a = 5;\nint *p = NULL;',bind:'p = &a;',read:'*p  // '+aValue,write:'*p = 9;',reset:'int a = 5;\nint *p = NULL;'}
+ $('basiccode').textContent=codes[basicAction];const memory=$('basicmemory');memory.replaceChildren();
+ for(const item of [{name:'p',address:'2000',value:bound?'1000':'NULL',type:'int*'},{name:'a',address:'1000',value:String(aValue),type:'int'}]){const box=document.createElement('div');box.className='basic-cell '+(item.name==='a'&&bound?'target':'');const name=document.createElement('b');name.textContent=item.name+' · '+item.type;const val=document.createElement('strong');val.textContent=item.value;const addr=document.createElement('small');addr.textContent='自身地址 '+item.address;box.append(name,val,addr);memory.append(box);if(item.name==='p'){const arrow=document.createElement('span');arrow.className='basic-arrow';arrow.textContent=bound?'→':'—';arrow.setAttribute('aria-label',bound?'p 指向 a':'p 尚未指向 a');memory.append(arrow)}}
+ $('basicexplain').textContent=basicAction==='bind'?'&a 得到 a 的地址1000，存进 p；p 自身仍在2000。':basicAction==='read'?'*p 沿着存储的地址1000找到 a，读到 '+aValue+'，并不是读到地址本身。':basicAction==='write'?'通过 *p 修改的是 a 的值；p 仍存储1000，指针的指向没有变。':'a 存的是整数5；p 是指针变量，当前为空。先绑定地址，再解引用。'
+ for(const id of ['basicread','basicwrite']){if(bound)$(id).removeAttribute('disabled');else $(id).setAttribute('disabled','')}
+}
+$('basicbind').onclick=()=>{bound=true;basicAction='bind';renderBasic()}
+$('basicread').onclick=()=>{if(bound){basicAction='read';renderBasic()}}
+$('basicwrite').onclick=()=>{if(bound){aValue=9;basicAction='write';renderBasic()}}
+$('basicreset').onclick=()=>{aValue=5;bound=false;basicAction='reset';renderBasic()}
 let compareMoved=false,compareRow=0
 function drawComparison(){
  const c=comparison(compareRow),host=$('comparepair');host.replaceChildren()
@@ -275,7 +308,7 @@ $('full').onclick=async()=>{
  catch{app.classList.add('expanded');$('full').textContent='退出全屏';resize()}
 }
 document.addEventListener('fullscreenchange',()=>{$('full').textContent=document.fullscreenElement===app?'退出全屏':'⛶ 全屏';resize()})
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&app.classList.contains('expanded')){app.classList.remove('expanded');$('full').textContent='⛶ 全屏';resize()}else if(!details.open&&!compareBox.open&&!quizBox.open&&e.key==='ArrowLeft'){setStep(step-1)}else if(!details.open&&!compareBox.open&&!quizBox.open&&e.key==='ArrowRight'){setStep(step+1)}})
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&app.classList.contains('expanded')){app.classList.remove('expanded');$('full').textContent='⛶ 全屏';resize()}else if(!details.open&&!compareBox.open&&!quizBox.open&&!libraryBox.open&&!basicBox.open&&e.key==='ArrowLeft'){setStep(step-1)}else if(!details.open&&!compareBox.open&&!quizBox.open&&!libraryBox.open&&!basicBox.open&&e.key==='ArrowRight'){setStep(step+1)}})
 $('version').textContent='build '+__COMMIT__.slice(0,7)
 new ResizeObserver(resize).observe(canvas)
 setStep(0,true);resize()
