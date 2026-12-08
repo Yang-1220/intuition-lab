@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict'
+import {readFile} from 'node:fs/promises'
+import ts from 'typescript'
+
+const src = await readFile(new URL('../src/pointer-model.ts', import.meta.url), 'utf8')
+const js = ts.transpileModule(src, {compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText
+const {buildSteps, comparison, questions} = await import('data:text/javascript;base64,' + Buffer.from(js).toString('base64'))
+let cases = 0, assessmentItems = 0
+for(let row=0; row<3; row++) {
+ const c = comparison(row)
+ assert.equal(c.rowNext-c.address,16)
+ assert.equal(c.elementNext-c.address,4)
+ assert.equal(c.rowOnePast,row===2)
+ for(let col=0;col<4;col++){
+  const steps=buildSteps(row,col),base=1000+row*16,addr=base+col*4,value=row*4+col+1
+  assert.deepEqual(steps.map(s=>s.addr),['1000',String(base),String(base),String(addr),String(value)])
+  assert.deepEqual(steps.map(s=>s.stride),['16 B','16 B','4 B','4 B','—'])
+  assert.deepEqual(steps.map(s=>[s.row,s.col]),[[0,0],[row,0],[row,0],[row,col],[row,col]])
+  assert.equal(steps[4].expr,'*(*(b+'+row+')+'+col+')')
+  assert.equal(steps[1].angle,0)
+  assert.equal(steps[2].angle,Math.PI/2)
+  const q=questions(row,col)
+  assert.equal(q.length,4)
+  assert.deepEqual(q.map(x=>x.options[x.answer]),[c.rowNext+' / '+c.elementNext,'转换为该行首元素的指针',steps[4].expr,'16 字节'])
+  for(const item of q){assert.equal(new Set(item.options).size,item.options.length);assert.ok(item.explanation.length>0);assert.ok(item.answer>=0&&item.answer<item.options.length);assessmentItems++}
+  cases++
+ }
+}
+for(const pair of [[-1,0],[3,0],[0,-1],[0,4],[1.5,0],[0,NaN]])assert.throws(()=>buildSteps(...pair),RangeError)
+assert.throws(()=>comparison(3),RangeError)
+console.log('Pointer model verified: '+cases+' row/column cases, '+assessmentItems+' assessment items, address invariants and invalid coordinates.')
