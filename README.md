@@ -1,0 +1,25 @@
+# Intuition Lab
+
+直觉实验室：面向“看懂三维结构与原理”的交互教学站。
+
+- 线上：https://intuition.xiaoyanglab.xyz
+- 技术栈：Vite + TypeScript（后续引入 Three.js）
+- 部署：GitHub Actions → VPS，静态文件原子发布，可回滚
+
+## 开发
+
+```bash
+npm ci
+npm run dev      # http://localhost:5173
+npm run build    # 产物在 dist/
+```
+
+## 部署
+
+推送到 `main` 即自动构建并发布，无需手动操作。
+发布目录：`/var/www/intuition/releases/<时间戳>`，`current` 指向当前版本，保留最近 5 个版本。
+
+## 注意
+
+- 不要提交任何服务端密码、SSH 私钥；部署密钥只存在于 GitHub Secrets。
+- 页面基路径为 `/`，构建产物不要放在子目录。
