@@ -24,6 +24,10 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      - name: Add versioned entry and release marker
+        run: |
+          cp dist/index.html "dist/build-${GITHUB_SHA:0:7}.html"
+          printf '%s\n' "$GITHUB_SHA" > "dist/build-${GITHUB_SHA:0:7}.txt"
       - uses: actions/upload-artifact@v4
         with:
           name: dist
@@ -66,3 +70,25 @@ jobs:
         run: |
           ssh -p "${{ secrets.DEPLOY_PORT }}" "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" \
             "/usr/local/bin/intuition-deploy /var/www/intuition/incoming"
+
+      - name: Verify publicly served release
+        if: ${{ github.event.inputs.rollback == '' }}
+        run: |
+          set -euo pipefail
+          origin=https://intuition.xiaoyanglab.xyz
+          entry="build-${GITHUB_SHA:0:7}.html"
+          marker="build-${GITHUB_SHA:0:7}.txt"
+          curl --fail --silent --show-error --max-time 15 --retry 2 "$origin/$marker" -o /tmp/intuition-marker
+          cmp "dist/$marker" /tmp/intuition-marker
+          curl --fail --silent --show-error --max-time 15 "$origin/$entry" -o /tmp/intuition-entry
+          cmp "dist/$entry" /tmp/intuition-entry
+          for asset in dist/assets/*; do
+            curl --fail --silent --show-error --max-time 15 "$origin/assets/$(basename "$asset")" -o /tmp/intuition-asset
+            cmp "$asset" /tmp/intuition-asset
+          done
+          curl --fail --silent --show-error --max-time 15 -H 'Cache-Control: no-cache' "$origin/?verify=$GITHUB_SHA" -o /tmp/intuition-home
+          if ! cmp -s dist/index.html /tmp/intuition-home; then
+            echo "::error::Versioned entry is current, but homepage returns different HTML. Inspect reverse proxy/cache."
+            exit 1
+          fi
+          echo "Verified public entry, homepage and asset contents for $GITHUB_SHA"
