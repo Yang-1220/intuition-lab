@@ -133,7 +133,7 @@ function draw(){
 function resize(){const rect=canvas.getBoundingClientRect();w=Math.max(1,rect.width);h=Math.max(1,rect.height);const dpr=Math.min(2,window.devicePixelRatio||1);canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);draw()}
 function animate(now:number){const t=Math.min(1,(now-started)/660),e=t*t*(3-2*t);current={row:start.row+(target.row-start.row)*e,col:start.col+(target.col-start.col)*e,angle:start.angle+(target.angle-start.angle)*e,fade:start.fade+(target.fade-start.fade)*e};draw();if(t<1)raf=requestAnimationFrame(animate);else raf=0}
 const timeline=$('timeline')
-steps.forEach((s,i)=>{const b=document.createElement('button');b.textContent=String(i+1);b.setAttribute('aria-label',s.short+' '+s.expr);b.title=s.short;b.onclick=()=>setStep(i);timeline.append(b)})
+steps.forEach((s,i)=>{const b=document.createElement('button');b.textContent=String(i+1);b.setAttribute('aria-label',s.short+' '+s.expr);b.title=s.short;b.onclick=()=>setStep(i,false,true);timeline.append(b)})
 function showLevel(){const active=step<2?0:step<4?1:2;const path=$('levelpath');path.replaceChildren();['选行','选列','访问数据'].forEach((name,i)=>{if(i){const arrow=document.createElement('span');arrow.textContent='* →';arrow.style.color='#61718a';path.append(arrow)}const chip=document.createElement('span');chip.textContent=name;chip.className='level-chip'+(i===active?' active level-'+i:'');if(i===active)chip.setAttribute('aria-current','step');path.append(chip)})}
 function renderExpression(){
  type Token={text:string;stage?:number}
@@ -145,8 +145,8 @@ function renderExpression(){
   if(token.stage===undefined){const span=document.createElement('span');span.textContent=token.text;el.append(span);continue}
   const stage=token.stage,button=document.createElement('button');button.type='button';button.textContent=token.text
   button.className='code-token'+(stage===step?' new':'')
-  button.setAttribute('aria-label',token.text+'：'+steps[stage].short+'，点击'+(stage===step?'重播':'查看'))
-  button.onclick=()=>setStep(stage,false,stage===step)
+  button.setAttribute('aria-label',token.text+'：'+steps[stage].short+'，点击重播')
+  button.onclick=()=>setStep(stage,false,true)
   el.append(button)
  }
  el.setAttribute('aria-label','当前表达式 '+steps[step].expr+'，点击符号查看对应动作')
@@ -163,7 +163,7 @@ function setStep(n:number,instant=false,replay=false){
  Array.from(timeline.children).forEach((b,i)=>{b.classList.toggle('selected',i===step);b.setAttribute('aria-current',i===step?'step':'false');b.setAttribute('aria-label',steps[i].short+' '+steps[i].expr)})
  target=stateFor(step)
  if(raf)cancelAnimationFrame(raf)
- if(instant||matchMedia('(prefers-reduced-motion: reduce)').matches){current={...target};draw()}else{if(replay)current=stateFor(Math.max(0,step-1));start={...current};started=performance.now();raf=requestAnimationFrame(animate)}
+ if(instant||matchMedia('(prefers-reduced-motion: reduce)').matches){raf=0;current={...target};draw()}else{if(replay)current=stateFor(Math.max(0,step-1));start={...current};started=performance.now();raf=requestAnimationFrame(animate)}
 }
 $('back').onclick=()=>setStep(step-1);$('next').onclick=()=>setStep(step===4?0:step+1)
 $('mode').onclick=()=>{free=!free;chosenRow=free?0:1;chosenCol=free?0:2;steps=buildSteps(chosenRow,chosenCol);$('mode').textContent=free?'返回引导':'自由实验';$('mode').setAttribute('aria-pressed',String(free));setStep(0,true)}
@@ -200,7 +200,7 @@ const touches=new Map<number,{x:number;y:number}>()
 let tap:{id:number;x:number;y:number}|null=null
 const distance=()=>{const p=Array.from(touches.values());return p.length===2?Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y):0}
 canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);touches.set(e.pointerId,{x:e.clientX,y:e.clientY});tap=touches.size===1?{id:e.pointerId,x:e.clientX,y:e.clientY}:null})
-canvas.addEventListener('pointermove',e=>{const p=touches.get(e.pointerId);if(!p)return;if(tap&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>7)tap=null;const before=distance();touches.set(e.pointerId,{x:e.clientX,y:e.clientY});if(touches.size===1){yaw-=(e.clientX-p.x)*.0075;pitch=Math.max(.025,Math.min(Math.PI/2-.002,pitch+(e.clientY-p.y)*.0075));document.querySelectorAll('[data-view]').forEach(b=>b.classList.remove('selected'));draw()}else if(before>1&&touches.size===2){changeZoom(distance()/before)}})
+canvas.addEventListener('pointermove',e=>{const p=touches.get(e.pointerId);if(!p)return;const before=distance();touches.set(e.pointerId,{x:e.clientX,y:e.clientY});if(tap&&touches.size===1){if(Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<=7)return;tap=null}if(touches.size===1){yaw-=(e.clientX-p.x)*.0075;pitch=Math.max(.025,Math.min(Math.PI/2-.002,pitch+(e.clientY-p.y)*.0075));document.querySelectorAll('[data-view]').forEach(b=>b.classList.remove('selected'));draw()}else if(before>1&&touches.size===2){changeZoom(distance()/before)}})
 function release(e:PointerEvent){touches.delete(e.pointerId);if(tap?.id===e.pointerId)tap=null}
 canvas.addEventListener('pointerup',e=>{if(tap?.id===e.pointerId&&touches.size===1&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<=7)selectCell(e.clientX,e.clientY);release(e)});canvas.addEventListener('pointercancel',release);canvas.addEventListener('lostpointercapture',release)
 canvas.addEventListener('wheel',e=>{e.preventDefault();changeZoom(Math.exp(-e.deltaY*.001))},{passive:false})
