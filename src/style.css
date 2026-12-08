@@ -146,3 +146,31 @@ dialog{max-height:calc(100dvh - 28px);overflow:auto;overscroll-behavior:contain;
 .quizscore{font:800 46px/1.3 ui-monospace,monospace;color:#175bc2;text-align:center;background:#edf4ff;border-radius:20px;padding:22px 12px}
 @media(max-width:350px){.modegroup{gap:3px}.modegroup .mode-switch{padding:4px 5px;font-size:10px}.codefoot .codecaption{font-size:10px}}
 @media(max-height:500px) and (orientation:landscape){dialog{padding:14px}.dialoghead{gap:4px}#quizbody{margin:7px 0;gap:4px}.quizoption{padding:7px 10px}.comparepair{gap:5px;margin:6px 0}.comparelane{padding:7px;gap:4px}}
+
+/* V7: make independent learning actions discoverable without hiding navigation. */
+.learning-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;flex:none;min-width:0}
+.learning-actions>md-filled-button,.learning-actions>md-filled-tonal-button{display:flex;min-width:0;width:100%;--md-filled-button-container-height:46px;--md-filled-tonal-button-container-height:46px;--md-filled-button-label-text-size:14px;--md-filled-tonal-button-label-text-size:14px;--md-filled-button-leading-space:11px;--md-filled-button-trailing-space:11px;--md-filled-tonal-button-leading-space:11px;--md-filled-tonal-button-trailing-space:11px}
+#mode{--md-filled-button-container-color:#175bc2;--md-filled-button-label-text-color:#fff;--md-filled-button-with-icon-icon-color:#fff}
+#mode[aria-pressed=true]{--md-filled-button-container-color:#205e4c;--md-filled-button-label-text-color:#fff}
+#quizopen{background:transparent;color:inherit;--md-filled-tonal-button-container-color:#dce8fb;--md-filled-tonal-button-label-text-color:#193c70;--md-filled-tonal-button-with-icon-icon-color:#193c70}
+.learning-actions svg{flex:none}
+.stepbar{padding:0}
+.compare-link{padding:0;background:transparent;color:inherit;--md-filled-tonal-button-container-height:32px;--md-filled-tonal-button-container-color:#ffedc5;--md-filled-tonal-button-label-text-color:#774100;--md-filled-tonal-button-label-text-size:12px;--md-filled-tonal-button-leading-space:10px;--md-filled-tonal-button-trailing-space:10px}
+.compare-link.recommended{--md-filled-tonal-button-container-color:#ffd47d;--md-filled-tonal-button-label-text-color:#623900}
+.free-mode .scene{box-shadow:inset 0 0 0 2px #68a690}
+.free-mode #modelhint{background:#d8f1e5;color:#205e4c;font-weight:650}
+@media(max-width:720px) and (orientation:portrait){
+ .learning-actions{gap:6px}
+ .learning-actions>md-filled-button,.learning-actions>md-filled-tonal-button{--md-filled-button-container-height:44px;--md-filled-tonal-button-container-height:44px}
+}
+@media(max-width:720px) and (orientation:portrait) and (max-height:650px){
+ .stepbar{display:none}
+ .learning-actions>md-filled-button,.learning-actions>md-filled-tonal-button{--md-filled-button-container-height:40px;--md-filled-tonal-button-container-height:40px}
+}
+@media(max-height:500px) and (orientation:landscape){
+ .stepbar{display:none}
+ .learning-actions>md-filled-button,.learning-actions>md-filled-tonal-button{--md-filled-button-container-height:35px;--md-filled-tonal-button-container-height:35px;--md-filled-button-label-text-size:12px;--md-filled-tonal-button-label-text-size:12px;--md-filled-button-leading-space:7px;--md-filled-button-trailing-space:7px;--md-filled-tonal-button-leading-space:7px;--md-filled-tonal-button-trailing-space:7px}
+ .learning-actions svg{width:16px;height:16px}
+ .compare-link{--md-filled-tonal-button-container-height:29px}
+}
+@media(max-width:350px){.learning-actions>md-filled-button,.learning-actions>md-filled-tonal-button{--md-filled-button-label-text-size:12px;--md-filled-tonal-button-label-text-size:12px}}
