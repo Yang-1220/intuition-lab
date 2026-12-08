@@ -30,6 +30,8 @@ app.innerHTML = `
   <aside id="sheet" aria-label="教学步骤">
     <div class="panelhead"><span class="kicker">操作步骤 · 左右滑动切换</span><span class="stepcount" id="stepcount">1 / 5</span></div>
     <div class="timeline" id="timeline"></div>
+    <div id="levelpath" aria-label="选择层级" style="display:flex;align-items:center;gap:4px;font-size:11px;flex:none;white-space:nowrap"></div>
+    <div style="font-size:11px;color:#526783;flex:none">加减：同级移动　·　*：降级进入</div>
     <div class="content" id="slide">
       <div class="expression" id="expr" aria-live="polite"></div>
       <h2 id="heading"></h2><p id="explain"></p>
@@ -44,8 +46,9 @@ app.innerHTML = `
   </aside>
 </main>
 <dialog id="details">
-  <h2>为什么打星号会降一级？</h2>
-  <p>笔是帮助理解的实物类比，并不是内存地址真的旋转。行指针的 +1 跨过整行；解引用得到一行数组，通常再转换为首元素指针，此时 +1 跨过一个整数。</p>
+  <h2>加减是同级移动，星号是降级进入。</h2>
+  <p>先选行，再进入这行选列，最后进入格子访问数据。笔尖表示起始位置，笔的姿态表示选择的层级。横笔选整行，立笔选一个元素。</p>
+  <p>为什么第一次打 * 地址没变？整行的起点就是第0列的起点。严格来说，解引用行指针得到行数组，在通常的表达式中再转换为首元素指针；因此 +1 的步长由一行变成一个整数。笔旋转只是类比，内存并没有旋转。</p>
   <code>int b[3][4] = {
   {1,2,3,4},
   {5,6,7,8},
@@ -60,11 +63,11 @@ const $=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(
 const canvas=$<HTMLCanvasElement>('view'), ctx=canvas.getContext('2d')!
 const details=$<HTMLDialogElement>('details')
 const steps=[
- {expr:'b',row:0,col:0,angle:0,title:'一支横笔，代表整行',desc:'数组名 b 在这里转换为行指针。笔尖在第 0 行的起点，整支笔横跨一行。',addr:'1000',stride:'16 B',type:'int (*)[4]',note:'当前一个单位 = 4 个 int（整行）。',short:'行指针'},
- {expr:'b + 1',row:1,col:0,angle:0,title:'加 1，跳过一整行',desc:'笔整体移到第 1 行，仍横跨四个元素。不是从 1 移到 2，而是从第一行移到第二行。',addr:'1016',stride:'16 B',type:'int (*)[4]',note:'1000 + 16 = 1016',short:'移动一行'},
- {expr:'*(b + 1)',row:1,col:0,angle:Math.PI/2,title:'打星号，笔真正竖起来',desc:'笔尖固定不动，笔身从水平旋转到竖直。解引用先得到整行数组；通常再转换为首元素指针。',addr:'1016',stride:'4 B',type:'int[4] → int*（通常转换）',note:'地址 1016 不变，步长 16 B → 4 B。切换侧视观察。',short:'降一级'},
- {expr:'*(b + 1) + 2',row:1,col:2,angle:Math.PI/2,title:'加 2，这次只走两格',desc:'竖笔现在以单个 int 为单位。沿第 1 行向第 2 列移动，笔尖定位到 7。',addr:'1024',stride:'4 B',type:'int*',note:'1016 + 2 × 4 = 1024',short:'移动两列'},
- {expr:'*(*(b + 1) + 2)',row:1,col:2,angle:Math.PI/2,title:'再打星号，读取整数',desc:'解引用这个 int 指针，得到它指向的整数对象 b[1][2]。读取时得到数值 7。',addr:'7',stride:'—',type:'int',note:'结果 b[1][2] 的值为 7，不再是地址。',short:'读取元素'}
+ {expr:'b',row:0,col:0,angle:0,title:'行选择 · 从第0行开始',desc:'横笔表示行选择状态。此时每一整行都是一个选择单位，加1就选择下一行。',addr:'1000',stride:'16 B',type:'int (*)[4]',note:'选中：第0行。尚未进入这一行。',short:'行选择'},
+ {expr:'b + 1',row:1,col:0,angle:0,title:'同级移动 · 选择第1行',desc:'加1不降级，仍然是在选行。横笔整体移动一行，从第0行来到第1行。',addr:'1016',stride:'16 B',type:'int (*)[4]',note:'同级移动：1000 + 16 = 1016。',short:'选行'},
+ {expr:'*(b + 1)',row:1,col:0,angle:Math.PI/2,title:'第一次 * · 降级进入列',desc:'进入刚选中的第1行，默认定位第0列。横笔立起来，表示从选整行变为选单个格子。',addr:'1016',stride:'4 B',type:'int[4] → int*（通常转换）',note:'地址不变：整行起点就是第0列起点。步长 16 B → 4 B。',short:'进入列'},
+ {expr:'*(b + 1) + 2',row:1,col:2,angle:Math.PI/2,title:'同级移动 · 选择第2列',desc:'现在是在这一行内选列。加2不降级，立笔向右移动两格，选中数字7所在的格子。',addr:'1024',stride:'4 B',type:'int*',note:'同级移动：1016 + 2 × 4 = 1024。此时还是地址。',short:'选列'},
+ {expr:'*(*(b + 1) + 2)',row:1,col:2,angle:Math.PI/2,title:'第二次 * · 进入格子取值',desc:'再次解引用，进入选中的格子，访问 b[1][2] 这个整数对象。读取时得到7。',addr:'7',stride:'—',type:'int',note:'已到达数据层：读出的是7，不是地址。',short:'进入格子'}
 ]
 let step=0,yaw=.22,pitch=.72,zoom=1,w=1,h=1,scale=1
 let current={row:0,col:0,angle:0,fade:1}, target={...current}, start={...current}, started=0, raf=0
@@ -139,7 +142,8 @@ function resize(){const rect=canvas.getBoundingClientRect();w=Math.max(1,rect.wi
 function animate(now:number){const t=Math.min(1,(now-started)/660),e=t*t*(3-2*t);current={row:start.row+(target.row-start.row)*e,col:start.col+(target.col-start.col)*e,angle:start.angle+(target.angle-start.angle)*e,fade:start.fade+(target.fade-start.fade)*e};draw();if(t<1)raf=requestAnimationFrame(animate);else raf=0}
 const timeline=$('timeline')
 steps.forEach((s,i)=>{const b=document.createElement('md-filled-tonal-button');b.textContent=String(i+1);b.setAttribute('aria-label',s.short+' '+s.expr);b.title=s.short;b.onclick=()=>setStep(i);timeline.append(b)})
-function setStep(n:number,instant=false){step=Math.max(0,Math.min(4,n));const s=steps[step];$('stepcount').textContent=(step+1)+' / 5';$('expr').textContent=s.expr;$('heading').textContent=s.title;$('explain').textContent=s.desc;$('address').textContent=s.addr;$('addresslabel').textContent=step===4?'读取的值':'示例地址';$('stride').textContent=s.stride;$('type').textContent=s.type;$('compare').textContent=s.note;$<HTMLButtonElement>('back').disabled=step===0;$('next').textContent=['+1 移动一行','* 降一级','+2 移动两列','* 读取数值','↻ 重新实验'][step];Array.from(timeline.children).forEach((b,i)=>{b.classList.toggle('selected',i===step);b.setAttribute('aria-current',i===step?'step':'false')});target={row:s.row,col:s.col,angle:s.angle,fade:step===4?0:1};if(raf)cancelAnimationFrame(raf);if(instant||matchMedia('(prefers-reduced-motion: reduce)').matches){current={...target};draw()}else{start={...current};started=performance.now();raf=requestAnimationFrame(animate)}}
+function showLevel(){const active=step<2?0:step<4?1:2;const path=$('levelpath');path.replaceChildren();['选行','选列','访问数据'].forEach((name,i)=>{if(i){const arrow=document.createElement('span');arrow.textContent='* →';arrow.style.color='#61718a';path.append(arrow)}const chip=document.createElement('span');chip.textContent=name;chip.style.cssText='flex:1;text-align:center;border-radius:12px;padding:5px 3px;font-weight:650;'+(i===active?['background:#d5e5ff;color:#174a92','background:#ffedc5;color:#805300','background:#d4f4e6;color:#176346'][i]:'background:#edf2f9;color:#64748b');if(i===active)chip.setAttribute('aria-current','step');path.append(chip)})}
+function setStep(n:number,instant=false){step=Math.max(0,Math.min(4,n));showLevel();const s=steps[step];$('stepcount').textContent=(step+1)+' / 5';$('expr').textContent=s.expr;$('heading').textContent=s.title;$('explain').textContent=s.desc;$('address').textContent=s.addr;$('addresslabel').textContent=step===4?'读取的值':'示例地址';$('stride').textContent=s.stride;$('type').textContent=s.type;$('compare').textContent=s.note;$('slide').scrollTop=0;$<HTMLButtonElement>('back').disabled=step===0;$('next').textContent=['+1 选下一行','* 降级进入列','+2 选择列','* 进入格子','↻ 重新实验'][step];Array.from(timeline.children).forEach((b,i)=>{b.classList.toggle('selected',i===step);b.setAttribute('aria-current',i===step?'step':'false')});target={row:s.row,col:s.col,angle:s.angle,fade:step===4?0:1};if(raf)cancelAnimationFrame(raf);if(instant||matchMedia('(prefers-reduced-motion: reduce)').matches){current={...target};draw()}else{start={...current};started=performance.now();raf=requestAnimationFrame(animate)}}
 $('back').onclick=()=>setStep(step-1);$('next').onclick=()=>setStep(step===4?0:step+1)
 function view(name:string){if(name==='top'){yaw=0;pitch=Math.PI/2-.002}else if(name==='side'){yaw=0;pitch=.035}else{yaw=.22;pitch=.72}document.querySelectorAll<HTMLElement>('[data-view]').forEach(b=>b.classList.toggle('selected',b.dataset.view===name));draw()}
 document.querySelectorAll<HTMLElement>('[data-view]').forEach(b=>b.onclick=()=>view(b.dataset.view||'iso'))
