@@ -17,7 +17,7 @@ app.innerHTML = `
   <section class="scene" id="scene">
     <div class="codefocus"><div class="codehead"><span>当前表达式</span><code>int b[3][4]</code><span id="stepcount" class="stepcount">1 / 5</span></div><code class="expression" id="expr" aria-live="polite"></code><div class="codecaption" id="codecaption"></div></div>
     <canvas id="view" aria-label="拖动旋转三维数组与指针，双指缩放"></canvas>
-    <span class="hint">拖动旋转 · 双指缩放</span>
+    <span class="hint" id="modelhint" role="status">拖动旋转 · 双指缩放</span>
     <div class="views" aria-label="模型视角">
       <div class="viewgroup"><button data-view="iso" class="selected">立体</button><button data-view="top">俯视</button><button data-view="side">侧视</button></div>
       <div class="viewgroup zoomgroup"><button id="zoomout" aria-label="缩小">−</button><button id="zoomin" aria-label="放大">＋</button><button id="resetcam" aria-label="重置视角">↺</button></div>
@@ -34,7 +34,7 @@ app.innerHTML = `
       </div>
       <div class="compare" id="compare"></div>
     </div>
-    <div class="stepbar"><div class="timeline" id="timeline" aria-label="跳转步骤"></div><span>加减同级 · * 降级</span></div>
+    <div class="stepbar"><div class="timeline" id="timeline" aria-label="跳转步骤"></div><button class="mode-switch" id="mode" aria-pressed="false">自由实验</button></div>
     <div class="nav"><md-filled-tonal-button id="back">← 上一步</md-filled-tonal-button><md-filled-button id="next"></md-filled-button></div>
   </aside>
 </main>
@@ -48,20 +48,26 @@ app.innerHTML = `
   {9,10,11,12}
 };
 b[1][2]  ⇔  *(*(b+1)+2)</code>
-  <p>示例假设 sizeof(int)=4。数组按行优先连续存储，首地址假设为1000。</p>
+  <p>点击表达式中的 b、偏移量或星号，可跳到对应步骤；再次点击当前运算符可重播该动作。自由实验中，点击模型选择行或列，再按 * 进入下一层；只能在选定的行内选择列。</p><p>示例假设 sizeof(int)=4。数组按行优先连续存储，首地址假设为1000。</p>
   <p id="version"></p><div class="end"><md-filled-button id="closehelp">知道了</md-filled-button></div>
 </dialog>
 `
 const $=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T
 const canvas=$<HTMLCanvasElement>('view'), ctx=canvas.getContext('2d')!
 const details=$<HTMLDialogElement>('details')
-const steps=[
+let chosenRow=1,chosenCol=2,free=false
+function buildSteps(row:number,col:number){
+ const base=1000+16*row,cell=base+4*col,value=4*row+col+1
+ const rp='b+'+row, cp='*('+rp+')',ep=cp+'+'+col
+ return [
  {expr:'b',row:0,col:0,angle:0,title:'当前在选行',desc:'横笔选整行，+1 就换到下一行。',addr:'1000',stride:'16 B',type:'int (*)[4]',note:'第0行的起始地址是1000。',short:'行选择',caption:'指向第0行 · &b[0]'},
- {expr:'b+1',row:1,col:0,angle:0,title:'加 1：选中第1行',desc:'仍然是选行，横笔整体移动一行。',addr:'1016',stride:'16 B',type:'int (*)[4]',note:'移动16字节，选择层级不变。',short:'选行',caption:'行指针 +1 · &b[1]'},
- {expr:'*(b+1)',row:1,col:0,angle:Math.PI/2,title:'打 *：降级进入列',desc:'笔尖不动，横笔立起；进入第1行，从第0列开始选。',addr:'1016',stride:'4 B',type:'int[4] → int*',note:'地址仍是1016；行数组通常转换为首元素指针。',short:'进入列',caption:'得到 b[1] · 通常转换为 &b[1][0]'},
- {expr:'*(b+1)+2',row:1,col:2,angle:Math.PI/2,title:'加 2：选中第2列',desc:'立笔沿当前行移动两格，找到数字7的地址。',addr:'1024',stride:'4 B',type:'int*',note:'移动8字节，现在仍是地址。',short:'选列',caption:'元素指针 +2 · &b[1][2]'},
- {expr:'*(*(b+1)+2)',row:1,col:2,angle:Math.PI/2,title:'再打 *：进入格子',desc:'访问选中的整数对象，读取时得到7。',addr:'7',stride:'—',type:'int',note:'得到数据，不再是指针。',short:'进入格子',caption:'等价于 b[1][2] · 读取值 7'}
-]
+ {expr:rp,row,col:0,angle:0,title:'加 '+row+'：选中第'+row+'行',desc:'仍然在选行，移动单位是一整行。',addr:String(base),stride:'16 B',type:'int (*)[4]',note:'地址：1000 + '+row+' × 16 = '+base+'。',short:'选行',caption:'行指针 +'+row+' · &b['+row+']'},
+ {expr:cp,row,col:0,angle:Math.PI/2,title:'打 *：降级进入列',desc:'笔尖不动，横笔立起；进入第'+row+'行，从第0列开始选。',addr:String(base),stride:'4 B',type:'int[4] → int*',note:'地址仍是'+base+'；行数组通常转换为首元素指针。',short:'进入列',caption:'得到 b['+row+'] · 通常转换为 &b['+row+'][0]'},
+ {expr:ep,row,col,angle:Math.PI/2,title:'加 '+col+'：选中第'+col+'列',desc:'立笔沿当前行移动'+col+'格，选中数字'+value+'的地址。',addr:String(cell),stride:'4 B',type:'int*',note:'地址：'+base+' + '+col+' × 4 = '+cell+'。',short:'选列',caption:'元素指针 +'+col+' · &b['+row+']['+col+']'},
+ {expr:'*('+ep+')',row,col,angle:Math.PI/2,title:'再打 *：进入格子',desc:'访问选中的整数对象，读取时得到'+value+'。',addr:String(value),stride:'—',type:'int',note:'得到数据，不再是指针。',short:'进入格子',caption:'等价于 b['+row+']['+col+'] · 读取值 '+value}
+ ]
+}
+let steps=buildSteps(chosenRow,chosenCol)
 let step=0,yaw=.22,pitch=.72,zoom=1,w=1,h=1,scale=1
 let current={row:0,col:0,angle:0,fade:1}, target={...current}, start={...current}, started=0, raf=0
 const dot=(a:V,b:V)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2]
@@ -128,7 +134,7 @@ function draw(){
  if(current.fade>.01)pen(tip,current.angle,current.fade)
  faces.sort((a,b)=>a.depth-b.depth).forEach(f=>f.draw())
  const p=project(tip);ctx.beginPath();ctx.arc(p[0],p[1],5,0,Math.PI*2);ctx.strokeStyle='#ab7628';ctx.lineWidth=1.5;ctx.stroke()
- if(step===4&&current.fade<.5){const pos=project([2,1,.95]);ctx.fillStyle='#0b302d';ctx.strokeStyle='#5be3b4';ctx.lineWidth=1.4;ctx.beginPath();ctx.roundRect(pos[0]-35,pos[1]-19,70,38,8);ctx.fill();ctx.stroke();ctx.font='700 20px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#baffde';ctx.fillText('值 7',pos[0],pos[1])}
+ if(step===4&&current.fade<.5){const pos=project([current.col,current.row,.95]);ctx.fillStyle='#0b302d';ctx.strokeStyle='#5be3b4';ctx.lineWidth=1.4;ctx.beginPath();ctx.roundRect(pos[0]-35,pos[1]-19,70,38,8);ctx.fill();ctx.stroke();ctx.font='700 20px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#baffde';ctx.fillText('值 '+(chosenRow*4+chosenCol+1),pos[0],pos[1])}
  const o:V=[-1.05,-1.05,0];line(o,plus(o,[.65,0,0]),'#ef7777',2);line(o,plus(o,[0,.65,0]),'#62d5a0',2);line(o,plus(o,[0,0,.65]),'#77baff',2);const axes:[[V,string,string],[V,string,string],[V,string,string]]=[[plus(o,[.78,0,0]),'X','#ef7777'],[plus(o,[0,.78,0]),'Y','#62d5a0'],[plus(o,[0,0,.78]),'Z','#77baff']];ctx.font='11px system-ui';ctx.textAlign='center';for(const [a,t,color] of axes){const p=project(a);ctx.fillStyle=color;ctx.fillText(t,p[0],p[1])}
 }
 function resize(){const rect=canvas.getBoundingClientRect();w=Math.max(1,rect.width);h=Math.max(1,rect.height);const dpr=Math.min(2,window.devicePixelRatio||1);canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);draw()}
@@ -137,21 +143,72 @@ const timeline=$('timeline')
 steps.forEach((s,i)=>{const b=document.createElement('button');b.textContent=String(i+1);b.setAttribute('aria-label',s.short+' '+s.expr);b.title=s.short;b.onclick=()=>setStep(i);timeline.append(b)})
 function showLevel(){const active=step<2?0:step<4?1:2;const path=$('levelpath');path.replaceChildren();['选行','选列','访问数据'].forEach((name,i)=>{if(i){const arrow=document.createElement('span');arrow.textContent='* →';arrow.style.color='#61718a';path.append(arrow)}const chip=document.createElement('span');chip.textContent=name;chip.className='level-chip'+(i===active?' active level-'+i:'');if(i===active)chip.setAttribute('aria-current','step');path.append(chip)})}
 function renderExpression(){
- const parts:string[][][]=[[['b','new']],[['b',''],['+1','new']],[['*','new'],['(b+1)','']],[['*(b+1)',''],['+2','new']],[['*','new'],['(*(b+1)+2)','']]]
- const el=$('expr');el.replaceChildren();for(const [word,kind] of parts[step]){const span=document.createElement('span');span.textContent=word;if(kind)span.className=kind;el.append(span)}
+ type Token={text:string;stage?:number}
+ const B:Token={text:'b',stage:0}, R:Token={text:'+'+chosenRow,stage:1}, C:Token={text:'+'+chosenCol,stage:3}
+ const row:Token[]=[B,R], column:Token[]=[{text:'*',stage:2},{text:'('},...row,{text:')'}]
+ const all:Token[][]=[[B],row,column,[...column,C],[{text:'*',stage:4},{text:'('},...column,C,{text:')'}]]
+ const el=$('expr');el.replaceChildren()
+ for(const token of all[step]){
+  if(token.stage===undefined){const span=document.createElement('span');span.textContent=token.text;el.append(span);continue}
+  const stage=token.stage,button=document.createElement('button');button.type='button';button.textContent=token.text
+  button.className='code-token'+(stage===step?' new':'')
+  button.setAttribute('aria-label',token.text+'：'+steps[stage].short+'，点击'+(stage===step?'重播':'查看'))
+  button.onclick=()=>setStep(stage,false,stage===step)
+  el.append(button)
+ }
+ el.setAttribute('aria-label','当前表达式 '+steps[step].expr+'，点击符号查看对应动作')
 }
-function setStep(n:number,instant=false){step=Math.max(0,Math.min(4,n));showLevel();const s=steps[step];$('stepcount').textContent=(step+1)+' / 5';renderExpression();$('codecaption').textContent=s.caption;$('heading').textContent=s.title;$('explain').textContent=s.desc;$('address').textContent=s.addr;$('addresslabel').textContent=step===4?'读取的值':'示例地址';$('stride').textContent=s.stride;$('type').textContent=s.type;$('compare').textContent=s.note;$('slide').scrollTop=0;$<HTMLButtonElement>('back').disabled=step===0;$('next').textContent=['+1 选下一行','* 降级进入列','+2 选择列','* 进入格子','↻ 重新实验'][step];Array.from(timeline.children).forEach((b,i)=>{b.classList.toggle('selected',i===step);b.setAttribute('aria-current',i===step?'step':'false')});target={row:s.row,col:s.col,angle:s.angle,fade:step===4?0:1};if(raf)cancelAnimationFrame(raf);if(instant||matchMedia('(prefers-reduced-motion: reduce)').matches){current={...target};draw()}else{start={...current};started=performance.now();raf=requestAnimationFrame(animate)}}
+function stateFor(n:number){const s=steps[n];return {row:s.row,col:s.col,angle:s.angle,fade:n===4?0:1}}
+function setStep(n:number,instant=false,replay=false){
+ step=Math.max(0,Math.min(4,n));showLevel();const s=steps[step]
+ $('stepcount').textContent=(step+1)+' / 5';renderExpression();$('codecaption').textContent=s.caption
+ $('heading').textContent=s.title;$('explain').textContent=s.desc;$('address').textContent=s.addr
+ $('addresslabel').textContent=step===4?'读取的值':'示例地址';$('stride').textContent=s.stride;$('type').textContent=s.type;$('compare').textContent=s.note
+ $('modelhint').textContent=free?(step<2?'点任意一行选行 · 拖动旋转':step<4?'点当前行的格子选列 · 拖动旋转':'已读取数据 · 可重新实验'):'拖动旋转 · 点击代码重播'
+ $('slide').scrollTop=0;$<HTMLButtonElement>('back').disabled=step===0
+ $('next').textContent=['+'+chosenRow+' 选第'+chosenRow+'行','* 降级进入列','+'+chosenCol+' 选第'+chosenCol+'列','* 进入格子','↻ 重新实验'][step]
+ Array.from(timeline.children).forEach((b,i)=>{b.classList.toggle('selected',i===step);b.setAttribute('aria-current',i===step?'step':'false');b.setAttribute('aria-label',steps[i].short+' '+steps[i].expr)})
+ target=stateFor(step)
+ if(raf)cancelAnimationFrame(raf)
+ if(instant||matchMedia('(prefers-reduced-motion: reduce)').matches){current={...target};draw()}else{if(replay)current=stateFor(Math.max(0,step-1));start={...current};started=performance.now();raf=requestAnimationFrame(animate)}
+}
 $('back').onclick=()=>setStep(step-1);$('next').onclick=()=>setStep(step===4?0:step+1)
+$('mode').onclick=()=>{free=!free;chosenRow=1;chosenCol=2;steps=buildSteps(chosenRow,chosenCol);$('mode').textContent=free?'返回引导':'自由实验';$('mode').setAttribute('aria-pressed',String(free));setStep(0,true)}
+// Intersect the orthographic viewing ray with each cell's 3D bounds.
+function pickCell(clientX:number,clientY:number):{row:number;col:number}|null{
+ const rect=canvas.getBoundingClientRect()
+ const origin=plus(center,plus(mul(right,(clientX-rect.left-w*.5)/scale),mul(up,(h*.52-(clientY-rect.top))/scale)))
+ let best=-Infinity,hit:{row:number;col:number}|null=null
+ for(let i=0;i<3;i++)for(let j=0;j<4;j++){
+  const lo:V=[j-.45,i-.45,0],hi:V=[j+.45,i+.45,.38]
+  let near=-Infinity,far=Infinity,valid=true
+  for(let axis=0;axis<3;axis++){
+   const dir=eye[axis],p=origin[axis]
+   if(Math.abs(dir)<1e-8){if(p<lo[axis]||p>hi[axis]){valid=false;break}}
+   else{const a=(lo[axis]-p)/dir,b=(hi[axis]-p)/dir;near=Math.max(near,Math.min(a,b));far=Math.min(far,Math.max(a,b));if(near>far){valid=false;break}}
+  }
+  if(valid&&far>best){best=far;hit={row:i,col:j}}
+ }
+ return hit
+}
+function selectCell(x:number,y:number){
+ if(!free||step===4)return
+ const cell=pickCell(x,y);if(!cell)return
+ if(step<2){chosenRow=cell.row;steps=buildSteps(chosenRow,chosenCol);setStep(1)}
+ else if(cell.row===chosenRow){chosenCol=cell.col;steps=buildSteps(chosenRow,chosenCol);setStep(3)}
+ else $('modelhint').textContent='只能选当前行的列；返回上一级可换行'
+}
 function view(name:string){if(name==='top'){yaw=0;pitch=Math.PI/2-.002}else if(name==='side'){yaw=0;pitch=.035}else{yaw=.22;pitch=.72}document.querySelectorAll<HTMLElement>('[data-view]').forEach(b=>{b.classList.toggle('selected',b.dataset.view===name);b.setAttribute('aria-pressed',String(b.dataset.view===name))});draw()}
 document.querySelectorAll<HTMLElement>('[data-view]').forEach(b=>b.onclick=()=>view(b.dataset.view||'iso'))
 const changeZoom=(factor:number)=>{zoom=Math.max(.65,Math.min(1.9,zoom*factor));draw()}
 $('zoomin').onclick=()=>changeZoom(1.15);$('zoomout').onclick=()=>changeZoom(1/1.15);$('resetcam').onclick=()=>{zoom=1;view('iso')}
 const touches=new Map<number,{x:number;y:number}>()
+let tap:{id:number;x:number;y:number}|null=null
 const distance=()=>{const p=Array.from(touches.values());return p.length===2?Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y):0}
-canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);touches.set(e.pointerId,{x:e.clientX,y:e.clientY})})
-canvas.addEventListener('pointermove',e=>{const p=touches.get(e.pointerId);if(!p)return;const before=distance();touches.set(e.pointerId,{x:e.clientX,y:e.clientY});if(touches.size===1){yaw-=(e.clientX-p.x)*.0075;pitch=Math.max(.025,Math.min(Math.PI/2-.002,pitch+(e.clientY-p.y)*.0075));document.querySelectorAll('[data-view]').forEach(b=>b.classList.remove('selected'));draw()}else if(before>1&&touches.size===2){changeZoom(distance()/before)}})
-function release(e:PointerEvent){touches.delete(e.pointerId)}
-canvas.addEventListener('pointerup',release);canvas.addEventListener('pointercancel',release);canvas.addEventListener('lostpointercapture',release)
+canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);touches.set(e.pointerId,{x:e.clientX,y:e.clientY});tap=touches.size===1?{id:e.pointerId,x:e.clientX,y:e.clientY}:null})
+canvas.addEventListener('pointermove',e=>{const p=touches.get(e.pointerId);if(!p)return;if(tap&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>7)tap=null;const before=distance();touches.set(e.pointerId,{x:e.clientX,y:e.clientY});if(touches.size===1){yaw-=(e.clientX-p.x)*.0075;pitch=Math.max(.025,Math.min(Math.PI/2-.002,pitch+(e.clientY-p.y)*.0075));document.querySelectorAll('[data-view]').forEach(b=>b.classList.remove('selected'));draw()}else if(before>1&&touches.size===2){changeZoom(distance()/before)}})
+function release(e:PointerEvent){touches.delete(e.pointerId);if(tap?.id===e.pointerId)tap=null}
+canvas.addEventListener('pointerup',e=>{if(tap?.id===e.pointerId&&touches.size===1&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<=7)selectCell(e.clientX,e.clientY);release(e)});canvas.addEventListener('pointercancel',release);canvas.addEventListener('lostpointercapture',release)
 canvas.addEventListener('wheel',e=>{e.preventDefault();changeZoom(Math.exp(-e.deltaY*.001))},{passive:false})
 
 $('help').onclick=()=>details.showModal()
