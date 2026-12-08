@@ -16,7 +16,7 @@ app.innerHTML = `
 </header>
 <main class="workspace">
   <section class="scene" id="scene">
-    <div class="codefocus"><div class="codehead"><span>当前表达式</span><code>int b[3][4]</code><span id="stepcount" class="stepcount">1 / 5</span></div><code class="expression" id="expr" aria-live="polite"></code><div class="codefoot"><div class="codecaption" id="codecaption"></div><button class="compare-link" id="compareopen" hidden>同地址？</button></div></div>
+    <div class="codefocus"><div class="codehead"><span>当前表达式</span><code>int b[3][4]</code><span id="stepcount" class="stepcount">1 / 5</span></div><code class="expression" id="expr" aria-live="polite"></code><div class="codefoot"><div class="codecaption" id="codecaption"></div><md-filled-tonal-button class="compare-link" id="compareopen" aria-label="同地址步长对比实验">步长对比 ↗</md-filled-tonal-button></div></div>
     <canvas id="view" aria-label="拖动旋转三维数组与指针，双指缩放"></canvas>
     <span class="hint" id="modelhint" role="status">拖动旋转 · 双指缩放</span>
     <div class="views" aria-label="模型视角">
@@ -35,7 +35,8 @@ app.innerHTML = `
       </div>
       <div class="compare" id="compare"></div>
     </div>
-    <div class="stepbar"><div class="timeline" id="timeline" aria-label="跳转步骤"></div><div class="modegroup"><button class="mode-switch" id="mode" aria-pressed="false">自由实验</button><button class="mode-switch" id="quizopen">自测</button></div></div>
+    <div class="stepbar"><div class="timeline" id="timeline" aria-label="跳转步骤"></div><span class="step-hint">加减同级 · * 降级</span></div>
+    <div class="learning-actions" aria-label="主动学习"><md-filled-button id="mode" aria-pressed="false"><svg slot="icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3v7l-5 8a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-8V3M7 16h10"/><circle cx="12" cy="18" r=".6" fill="currentColor"/></svg><span id="modelabel">自由实验</span></md-filled-button><md-filled-tonal-button id="quizopen"><svg slot="icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="3"/><path d="M9 4V2h6v2M9 12l2 2 4-4M9 18h6"/></svg>理解自测</md-filled-tonal-button></div>
     <div class="nav"><md-filled-tonal-button id="back">← 上一步</md-filled-tonal-button><md-filled-button id="next"></md-filled-button></div>
   </aside>
 </main>
@@ -154,7 +155,7 @@ function renderExpression(){
 function stateFor(n:number){const s=steps[n];return {row:s.row,col:s.col,angle:s.angle,fade:n===4?0:1}}
 function setStep(n:number,instant=false,replay=false){
  step=Math.max(0,Math.min(4,n));showLevel();const s=steps[step]
- $('stepcount').textContent=(step+1)+' / 5';renderExpression();$('codecaption').textContent=s.caption;$('compareopen').hidden=step!==2
+ $('stepcount').textContent=(step+1)+' / 5';renderExpression();$('codecaption').textContent=s.caption;$('compareopen').classList.toggle('recommended',step===2)
  $('heading').textContent=s.title;$('explain').textContent=s.desc;$('address').textContent=s.addr
  $('addresslabel').textContent=step===4?'读取的值':'示例地址';$('stride').textContent=s.stride;$('type').textContent=s.type;$('compare').textContent=s.note
  $('modelhint').textContent=free?(step<2?'点任意一行选行 · 拖动旋转':step<4?'点当前行的格子选列 · 拖动旋转':'已读取数据 · 可重新实验'):'拖动旋转 · 点击代码重播'
@@ -166,7 +167,7 @@ function setStep(n:number,instant=false,replay=false){
  if(instant||matchMedia('(prefers-reduced-motion: reduce)').matches){raf=0;current={...target};draw()}else{if(replay)current=stateFor(Math.max(0,step-1));start={...current};started=performance.now();raf=requestAnimationFrame(animate)}
 }
 $('back').onclick=()=>setStep(step-1);$('next').onclick=()=>setStep(step===4?0:step+1)
-$('mode').onclick=()=>{free=!free;chosenRow=free?0:1;chosenCol=free?0:2;steps=buildSteps(chosenRow,chosenCol);$('mode').textContent=free?'返回引导':'自由实验';$('mode').setAttribute('aria-pressed',String(free));setStep(0,true)}
+$('mode').onclick=()=>{free=!free;chosenRow=free?0:1;chosenCol=free?0:2;steps=buildSteps(chosenRow,chosenCol);$('modelabel').textContent=free?'返回引导':'自由实验';app.classList.toggle('free-mode',free);$('mode').setAttribute('aria-pressed',String(free));setStep(0,true)}
 // Intersect the orthographic viewing ray with each cell's 3D bounds.
 function pickCell(clientX:number,clientY:number):{row:number;col:number}|null{
  if(scale<=0)return null
@@ -209,9 +210,9 @@ $('help').onclick=()=>details.showModal()
 $('closehelp').onclick=()=>details.close()
 
 const compareBox=$<HTMLDialogElement>('comparebox'),quizBox=$<HTMLDialogElement>('quizbox')
-let compareMoved=false
+let compareMoved=false,compareRow=0
 function drawComparison(){
- const c=comparison(chosenRow),host=$('comparepair');host.replaceChildren()
+ const c=comparison(compareRow),host=$('comparepair');host.replaceChildren()
  for(const kind of ['row','cell'] as const){
   const isRow=kind==='row',end=isRow?c.rowNext:c.elementNext
   const item=document.createElement('div');item.className='comparelane '+kind
@@ -219,7 +220,7 @@ function drawComparison(){
   const cells=document.createElement('div');cells.className='memorystrip'
   // Show the selected row plus the next row (or one-past sentinel).
   for(let i=0;i<8;i++){
-   const absolute=chosenRow*4+i
+   const absolute=compareRow*4+i
    if(absolute>12)break
    const chip=document.createElement('span');chip.textContent=absolute===12?'尾后':String(absolute+1)
    if(absolute===12)chip.className='sentinel'
@@ -232,7 +233,7 @@ function drawComparison(){
  }
  $('comparemove').textContent=compareMoved?'恢复原位':'同时执行 +1'
 }
-$('compareopen').onclick=()=>{compareMoved=false;drawComparison();compareBox.showModal()}
+$('compareopen').onclick=()=>{compareRow=steps[step].row;compareMoved=false;drawComparison();compareBox.showModal()}
 $('compareclose').onclick=()=>compareBox.close()
 $('comparemove').onclick=()=>{compareMoved=!compareMoved;drawComparison()}
 let quiz=questions(1,2),quizIndex=0,quizScore=0,quizAnswered=false,quizDone=false,quizAttempt=0
