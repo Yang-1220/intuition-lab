@@ -5,8 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "build": "tsc --noEmit && npm test && vite build",
+    "preview": "vite preview",
+    "test": "node scripts/check-model.mjs"
   },
   "devDependencies": {
     "typescript": "~5.6.3",
