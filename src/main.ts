@@ -197,7 +197,7 @@ function showPicker(){
  const bar=$('pickbar');bar.hidden=!free||step===4;bar.replaceChildren();if(bar.hidden)return
  const rows=step<2,caption=document.createElement('span');caption.textContent=rows?'选行':'选列';bar.append(caption)
  for(let i=0;i<(rows?3:4);i++){
-  const b=document.createElement('button');b.type='button';b.textContent=String(i);const selected=(rows?steps[step].row:steps[step].col)===i;b.setAttribute('aria-pressed',String(selected));b.setAttribute('aria-label',(rows?'选择行 ':'选择列 ')+i);b.onclick=()=>chooseIndex(i);bar.append(b)
+  const b=document.createElement('button');b.type='button';b.textContent=String(i);const selected=(rows?steps[step].row:steps[step].col)===i;b.setAttribute('aria-pressed',String(selected));b.setAttribute('aria-label',(rows?'选择行 ':'选择列 ')+i);b.onclick=e=>{chooseIndex(i);if(e.detail===0)bar.querySelectorAll<HTMLButtonElement>('button')[i]?.focus()};bar.append(b)
  }
 }
 function selectCell(x:number,y:number){
@@ -236,7 +236,7 @@ function renderBasic(){
  const codes:Record<string,string>={init:'int a = 5;\nint *p = NULL;',bind:'p = &a;',read:'*p  // '+aValue,write:'*p = 9;',reset:'int a = 5;\nint *p = NULL;'}
  $('basiccode').textContent=codes[basicAction];const memory=$('basicmemory');memory.replaceChildren();
  for(const item of [{name:'p',address:'2000',value:bound?'1000':'NULL',type:'int*'},{name:'a',address:'1000',value:String(aValue),type:'int'}]){const box=document.createElement('div');box.className='basic-cell '+(item.name==='a'&&bound?'target':'');const name=document.createElement('b');name.textContent=item.name+' · '+item.type;const val=document.createElement('strong');val.textContent=item.value;const addr=document.createElement('small');addr.textContent='自身地址 '+item.address;box.append(name,val,addr);memory.append(box);if(item.name==='p'){const arrow=document.createElement('span');arrow.className='basic-arrow';arrow.textContent=bound?'→':'—';arrow.setAttribute('aria-label',bound?'p 指向 a':'p 尚未指向 a');memory.append(arrow)}}
- $('basicexplain').textContent=basicAction==='bind'?'&a 得到 a 的地址1000，存进 p；p 自身仍在2000。':basicAction==='read'?'*p 沿着存储的地址1000找到 a，读到 '+aValue+'，并不是读到地址本身。':basicAction==='write'?'通过 *p 修改的是 a 的值；p 仍存储1000，指针的指向没有变。':'a 存的是整数5；p 是指针变量，当前为空。先绑定地址，再解引用。'
+ $('basicexplain').textContent=basicAction==='bind'?'&a 得到 a 的地址1000，存进 p；p 自身仍在2000。':basicAction==='read'?'*p 沿着存储的地址1000找到 a，读到 '+aValue+'，并不是读到地址本身。':basicAction==='write'?'通过 *p 修改的是 a 的值；p 仍存储1000，指针的指向没有变。':'a 存的是整数5；p 是指针变量，当前为空（NULL）。空指针不能解引用，先绑定地址。'
  for(const id of ['basicread','basicwrite']){if(bound)$(id).removeAttribute('disabled');else $(id).setAttribute('disabled','')}
 }
 $('basicbind').onclick=()=>{bound=true;basicAction='bind';renderBasic()}
@@ -308,7 +308,7 @@ $('full').onclick=async()=>{
  catch{app.classList.add('expanded');$('full').textContent='退出全屏';resize()}
 }
 document.addEventListener('fullscreenchange',()=>{$('full').textContent=document.fullscreenElement===app?'退出全屏':'⛶ 全屏';resize()})
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&app.classList.contains('expanded')){app.classList.remove('expanded');$('full').textContent='⛶ 全屏';resize()}else if(!details.open&&!compareBox.open&&!quizBox.open&&!libraryBox.open&&!basicBox.open&&e.key==='ArrowLeft'){setStep(step-1)}else if(!details.open&&!compareBox.open&&!quizBox.open&&!libraryBox.open&&!basicBox.open&&e.key==='ArrowRight'){setStep(step+1)}})
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&app.classList.contains('expanded')&&!document.querySelector('dialog[open]')){app.classList.remove('expanded');$('full').textContent='⛶ 全屏';resize()}else if(!details.open&&!compareBox.open&&!quizBox.open&&!libraryBox.open&&!basicBox.open&&e.key==='ArrowLeft'){setStep(step-1)}else if(!details.open&&!compareBox.open&&!quizBox.open&&!libraryBox.open&&!basicBox.open&&e.key==='ArrowRight'){setStep(step+1)}})
 $('version').textContent='build '+__COMMIT__.slice(0,7)
 new ResizeObserver(resize).observe(canvas)
 setStep(0,true);resize()
