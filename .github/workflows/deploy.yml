@@ -1,0 +1,68 @@
+name: deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      rollback:
+        description: '回滚到某个 release 目录名（例如 20261208-081500）；留空则正常部署'
+        required: false
+
+concurrency:
+  group: deploy
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist
+          retention-days: 7
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+
+      - name: Setup SSH
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -p "${{ secrets.DEPLOY_PORT }}" "${{ secrets.DEPLOY_HOST }}" >> ~/.ssh/known_hosts
+
+      - name: Rollback
+        if: ${{ github.event.inputs.rollback != '' }}
+        run: |
+          ssh -p "${{ secrets.DEPLOY_PORT }}" "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" \
+            "test -d /var/www/intuition/releases/${{ github.event.inputs.rollback }} && \
+             ln -sfn /var/www/intuition/releases/${{ github.event.inputs.rollback }} /var/www/intuition/.current.new && \
+             mv -Tf /var/www/intuition/.current.new /var/www/intuition/current && \
+             echo rolled-back"
+
+      - name: Upload
+        if: ${{ github.event.inputs.rollback == '' }}
+        run: |
+          rsync -az --delete -e "ssh -p ${{ secrets.DEPLOY_PORT }}" \
+            dist/ "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}:/var/www/intuition/incoming/"
+
+      - name: Activate
+        if: ${{ github.event.inputs.rollback == '' }}
+        run: |
+          ssh -p "${{ secrets.DEPLOY_PORT }}" "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" \
+            "/usr/local/bin/intuition-deploy /var/www/intuition/incoming"
