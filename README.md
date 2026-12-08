@@ -23,3 +23,4 @@ npm run build    # 产物在 dist/
 
 - 不要提交任何服务端密码、SSH 私钥；部署密钥只存在于 GitHub Secrets。
 - 页面基路径为 `/`，构建产物不要放在子目录。
+ping from ChatGPT
