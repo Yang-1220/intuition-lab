@@ -3,7 +3,7 @@
 直觉实验室：面向“看懂三维结构与原理”的交互教学站。
 
 - 线上：https://intuition.xiaoyanglab.xyz
-- 技术栈：Vite + TypeScript（后续引入 Three.js）
+- 技术栈：Vite + TypeScript + Material Web（自研三维投影，后续按需要评估 Three.js）
 - 部署：GitHub Actions → VPS，静态文件原子发布，可回滚
 
 ## 开发
@@ -11,7 +11,8 @@
 ```bash
 npm ci
 npm run dev      # http://localhost:5173
-npm run build    # 产物在 dist/
+npm test         # 指针模型回归测试
+npm run build    # 类型检查、回归测试、生产构建，产物在 dist/
 ```
 
 ## 部署
@@ -24,3 +25,7 @@ npm run build    # 产物在 dist/
 - 不要提交任何服务端密码、SSH 私钥；部署密钥只存在于 GitHub Secrets。
 - 页面基路径为 `/`，构建产物不要放在子目录。
 ping from ChatGPT
+
+## 产品路线
+
+[教学设计约束、验收标准与迭代路线](docs/ROADMAP.md)
