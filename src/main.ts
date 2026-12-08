@@ -1,6 +1,7 @@
 import '@material/web/button/filled-button.js'
 import '@material/web/button/filled-tonal-button.js'
 import './style.css'
+import {buildSteps,comparison,questions} from './pointer-model'
 
 declare const __COMMIT__: string
 type V = [number,number,number]
@@ -15,7 +16,7 @@ app.innerHTML = `
 </header>
 <main class="workspace">
   <section class="scene" id="scene">
-    <div class="codefocus"><div class="codehead"><span>当前表达式</span><code>int b[3][4]</code><span id="stepcount" class="stepcount">1 / 5</span></div><code class="expression" id="expr" aria-live="polite"></code><div class="codecaption" id="codecaption"></div></div>
+    <div class="codefocus"><div class="codehead"><span>当前表达式</span><code>int b[3][4]</code><span id="stepcount" class="stepcount">1 / 5</span></div><code class="expression" id="expr" aria-live="polite"></code><div class="codefoot"><div class="codecaption" id="codecaption"></div><button class="compare-link" id="compareopen" hidden>同地址？</button></div></div>
     <canvas id="view" aria-label="拖动旋转三维数组与指针，双指缩放"></canvas>
     <span class="hint" id="modelhint" role="status">拖动旋转 · 双指缩放</span>
     <div class="views" aria-label="模型视角">
@@ -34,7 +35,7 @@ app.innerHTML = `
       </div>
       <div class="compare" id="compare"></div>
     </div>
-    <div class="stepbar"><div class="timeline" id="timeline" aria-label="跳转步骤"></div><button class="mode-switch" id="mode" aria-pressed="false">自由实验</button></div>
+    <div class="stepbar"><div class="timeline" id="timeline" aria-label="跳转步骤"></div><div class="modegroup"><button class="mode-switch" id="mode" aria-pressed="false">自由实验</button><button class="mode-switch" id="quizopen">自测</button></div></div>
     <div class="nav"><md-filled-tonal-button id="back">← 上一步</md-filled-tonal-button><md-filled-button id="next"></md-filled-button></div>
   </aside>
 </main>
@@ -51,22 +52,14 @@ b[1][2]  ⇔  *(*(b+1)+2)</code>
   <p>点击表达式中的 b、偏移量或星号，可跳到对应步骤；再次点击当前运算符可重播该动作。自由实验中，点击模型选择行或列，再按 * 进入下一层；只能在选定的行内选择列。</p><p>示例假设 sizeof(int)=4。数组按行优先连续存储，首地址假设为1000。</p>
   <p id="version"></p><div class="end"><md-filled-button id="closehelp">知道了</md-filled-button></div>
 </dialog>
+<dialog id="comparebox" aria-labelledby="comparetitle"><div class="dialoghead"><span class="kicker">关键理解实验</span><button class="dialogclose" id="compareclose" aria-label="关闭">×</button></div><h2 id="comparetitle">同一个地址，两种步长</h2><p>两支笔从同一行的起点出发。分别按 +1，看它们走到哪里。</p><div class="comparepair" id="comparepair"></div><div class="end"><md-filled-button id="comparemove">同时执行 +1</md-filled-button></div></dialog>
+<dialog id="quizbox" aria-labelledby="quiztitle"><div class="dialoghead"><span class="kicker" id="quizprogress">理解验收</span><button class="dialogclose" id="quizclose" aria-label="关闭">×</button></div><h2 id="quiztitle">先预测，再看结果</h2><div id="quizbody"></div><p class="quizfeedback" id="quizfeedback" role="status"></p><div class="end"><md-filled-button id="quiznext" disabled>下一题</md-filled-button></div></dialog>
 `
 const $=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T
 const canvas=$<HTMLCanvasElement>('view'), ctx=canvas.getContext('2d')!
 const details=$<HTMLDialogElement>('details')
 let chosenRow=1,chosenCol=2,free=false
-function buildSteps(row:number,col:number){
- const base=1000+16*row,cell=base+4*col,value=4*row+col+1
- const rp='b+'+row, cp='*('+rp+')',ep=cp+'+'+col
- return [
- {expr:'b',row:0,col:0,angle:0,title:'当前在选行',desc:'横笔选整行，+1 就换到下一行。',addr:'1000',stride:'16 B',type:'int (*)[4]',note:'第0行的起始地址是1000。',short:'行选择',caption:'指向第0行 · &b[0]'},
- {expr:rp,row,col:0,angle:0,title:'加 '+row+'：选中第'+row+'行',desc:'仍然在选行，移动单位是一整行。',addr:String(base),stride:'16 B',type:'int (*)[4]',note:'地址：1000 + '+row+' × 16 = '+base+'。',short:'选行',caption:'行指针 +'+row+' · &b['+row+']'},
- {expr:cp,row,col:0,angle:Math.PI/2,title:'打 *：降级进入列',desc:'笔尖不动，横笔立起；进入第'+row+'行，从第0列开始选。',addr:String(base),stride:'4 B',type:'int[4] → int*',note:'地址仍是'+base+'；行数组通常转换为首元素指针。',short:'进入列',caption:'得到 b['+row+'] · 通常转换为 &b['+row+'][0]'},
- {expr:ep,row,col,angle:Math.PI/2,title:'加 '+col+'：选中第'+col+'列',desc:'立笔沿当前行移动'+col+'格，选中数字'+value+'的地址。',addr:String(cell),stride:'4 B',type:'int*',note:'地址：'+base+' + '+col+' × 4 = '+cell+'。',short:'选列',caption:'元素指针 +'+col+' · &b['+row+']['+col+']'},
- {expr:'*('+ep+')',row,col,angle:Math.PI/2,title:'再打 *：进入格子',desc:'访问选中的整数对象，读取时得到'+value+'。',addr:String(value),stride:'—',type:'int',note:'得到数据，不再是指针。',short:'进入格子',caption:'等价于 b['+row+']['+col+'] · 读取值 '+value}
- ]
-}
+
 let steps=buildSteps(chosenRow,chosenCol)
 let step=0,yaw=.22,pitch=.72,zoom=1,w=1,h=1,scale=1
 let current={row:0,col:0,angle:0,fade:1}, target={...current}, start={...current}, started=0, raf=0
@@ -161,7 +154,7 @@ function renderExpression(){
 function stateFor(n:number){const s=steps[n];return {row:s.row,col:s.col,angle:s.angle,fade:n===4?0:1}}
 function setStep(n:number,instant=false,replay=false){
  step=Math.max(0,Math.min(4,n));showLevel();const s=steps[step]
- $('stepcount').textContent=(step+1)+' / 5';renderExpression();$('codecaption').textContent=s.caption
+ $('stepcount').textContent=(step+1)+' / 5';renderExpression();$('codecaption').textContent=s.caption;$('compareopen').hidden=step!==2
  $('heading').textContent=s.title;$('explain').textContent=s.desc;$('address').textContent=s.addr
  $('addresslabel').textContent=step===4?'读取的值':'示例地址';$('stride').textContent=s.stride;$('type').textContent=s.type;$('compare').textContent=s.note
  $('modelhint').textContent=free?(step<2?'点任意一行选行 · 拖动旋转':step<4?'点当前行的格子选列 · 拖动旋转':'已读取数据 · 可重新实验'):'拖动旋转 · 点击代码重播'
@@ -173,9 +166,10 @@ function setStep(n:number,instant=false,replay=false){
  if(instant||matchMedia('(prefers-reduced-motion: reduce)').matches){current={...target};draw()}else{if(replay)current=stateFor(Math.max(0,step-1));start={...current};started=performance.now();raf=requestAnimationFrame(animate)}
 }
 $('back').onclick=()=>setStep(step-1);$('next').onclick=()=>setStep(step===4?0:step+1)
-$('mode').onclick=()=>{free=!free;chosenRow=1;chosenCol=2;steps=buildSteps(chosenRow,chosenCol);$('mode').textContent=free?'返回引导':'自由实验';$('mode').setAttribute('aria-pressed',String(free));setStep(0,true)}
+$('mode').onclick=()=>{free=!free;chosenRow=free?0:1;chosenCol=free?0:2;steps=buildSteps(chosenRow,chosenCol);$('mode').textContent=free?'返回引导':'自由实验';$('mode').setAttribute('aria-pressed',String(free));setStep(0,true)}
 // Intersect the orthographic viewing ray with each cell's 3D bounds.
 function pickCell(clientX:number,clientY:number):{row:number;col:number}|null{
+ if(scale<=0)return null
  const rect=canvas.getBoundingClientRect()
  const origin=plus(center,plus(mul(right,(clientX-rect.left-w*.5)/scale),mul(up,(h*.52-(clientY-rect.top))/scale)))
  let best=-Infinity,hit:{row:number;col:number}|null=null
@@ -194,7 +188,7 @@ function pickCell(clientX:number,clientY:number):{row:number;col:number}|null{
 function selectCell(x:number,y:number){
  if(!free||step===4)return
  const cell=pickCell(x,y);if(!cell)return
- if(step<2){chosenRow=cell.row;steps=buildSteps(chosenRow,chosenCol);setStep(1)}
+ if(step<2){chosenRow=cell.row;chosenCol=0;steps=buildSteps(chosenRow,chosenCol);setStep(1)}
  else if(cell.row===chosenRow){chosenCol=cell.col;steps=buildSteps(chosenRow,chosenCol);setStep(3)}
  else $('modelhint').textContent='只能选当前行的列；返回上一级可换行'
 }
@@ -213,6 +207,61 @@ canvas.addEventListener('wheel',e=>{e.preventDefault();changeZoom(Math.exp(-e.de
 
 $('help').onclick=()=>details.showModal()
 $('closehelp').onclick=()=>details.close()
+
+const compareBox=$<HTMLDialogElement>('comparebox'),quizBox=$<HTMLDialogElement>('quizbox')
+let compareMoved=false
+function drawComparison(){
+ const c=comparison(chosenRow),host=$('comparepair');host.replaceChildren()
+ for(const kind of ['row','cell'] as const){
+  const isRow=kind==='row',end=isRow?c.rowNext:c.elementNext
+  const item=document.createElement('div');item.className='comparelane '+kind
+  const title=document.createElement('b');title.textContent=isRow?'横笔 · 行指针':'立笔 · 元素指针';item.append(title)
+  const cells=document.createElement('div');cells.className='memorystrip'
+  // Show the selected row plus the next row (or one-past sentinel).
+  for(let i=0;i<8;i++){
+   const absolute=chosenRow*4+i
+   if(absolute>12)break
+   const chip=document.createElement('span');chip.textContent=absolute===12?'尾后':String(absolute+1)
+   if(absolute===12)chip.className='sentinel'
+   if(isRow?(compareMoved?i>=4&&i<8:i<4):(i===(compareMoved?1:0)))chip.classList.add('on')
+   cells.append(chip)
+  }
+  const addr=document.createElement('strong');addr.textContent=String(c.address)+(compareMoved?' → '+end:'')
+  const hint=document.createElement('small');hint.textContent=compareMoved?(isRow?'跨 16 B'+(c.rowOnePast?' · 尾后地址，不可解引用':' · 下一行'):'跨 4 B · 下一列'):'相同起点 · '+(isRow?'整行是一个单位':'单个整数是一个单位')
+  item.append(cells,addr,hint);host.append(item)
+ }
+ $('comparemove').textContent=compareMoved?'恢复原位':'同时执行 +1'
+}
+$('compareopen').onclick=()=>{compareMoved=false;drawComparison();compareBox.showModal()}
+$('compareclose').onclick=()=>compareBox.close()
+$('comparemove').onclick=()=>{compareMoved=!compareMoved;drawComparison()}
+let quiz=questions(1,2),quizIndex=0,quizScore=0,quizAnswered=false,quizDone=false,quizAttempt=0
+function drawQuiz(){
+ const host=$('quizbody'),feedback=$('quizfeedback'),next=$('quiznext');host.replaceChildren();feedback.textContent='';feedback.className='quizfeedback';quizAnswered=false
+ next.removeAttribute('disabled')
+ if(quizIndex===quiz.length){
+  quizDone=true;$('quizprogress').textContent='理解验收 · 完成';$('quiztitle').textContent=quizScore===quiz.length?'理解通过！':'还有 '+(quiz.length-quizScore)+' 个知识点需要巩固'
+  const score=document.createElement('div');score.className='quizscore';score.textContent=quizScore+' / '+quiz.length;host.append(score)
+  feedback.textContent=quizScore===quiz.length?'你已能区分地址、选择层级、取值和数组类型。试试换一组行列。':'回到对应步骤重新操作，再换一组行列验证理解。'
+  next.textContent='换一组再试';return
+ }
+ quizDone=false;const q=quiz[quizIndex];$('quizprogress').textContent='理解验收 · '+(quizIndex+1)+' / '+quiz.length;$('quiztitle').textContent=q.prompt
+ next.textContent=quizIndex===quiz.length-1?'查看结果':'下一题';next.setAttribute('disabled','')
+ const order=q.options.map((_,i)=>i);const shift=(quizIndex+quizAttempt)%order.length;order.push(...order.splice(0,shift))
+ for(const i of order){
+  const button=document.createElement('button');button.type='button';button.className='quizoption';button.textContent=q.options[i]
+  button.onclick=()=>{if(quizAnswered)return;quizAnswered=true;const correct=i===q.answer;if(correct)quizScore++
+   Array.from(host.querySelectorAll<HTMLButtonElement>('button')).forEach(b=>{b.disabled=true;if(b.textContent===q.options[q.answer])b.classList.add('correct')})
+   if(!correct)button.classList.add('incorrect');feedback.textContent=(correct?'正确。':'再想想。')+q.explanation;feedback.className='quizfeedback '+(correct?'success':'retry');next.removeAttribute('disabled')
+  }
+  host.append(button)
+ }
+}
+function startQuiz(change=false){if(change)quizAttempt++;const row=(chosenRow+quizAttempt)%3,col=(chosenCol+quizAttempt)%4;quiz=questions(row,col);quizIndex=0;quizScore=0;drawQuiz()}
+$('quizopen').onclick=()=>{startQuiz();quizBox.showModal()}
+$('quizclose').onclick=()=>quizBox.close()
+$('quiznext').onclick=()=>{if(quizDone){startQuiz(true);return}if(quizAnswered){quizIndex++;drawQuiz()}}
+
 let slideStart:{x:number;y:number;id:number}|null=null
 const slide=$('slide')
 slide.addEventListener('pointerdown',e=>{slideStart={x:e.clientX,y:e.clientY,id:e.pointerId}})
@@ -225,7 +274,7 @@ $('full').onclick=async()=>{
  catch{app.classList.add('expanded');$('full').textContent='退出全屏';resize()}
 }
 document.addEventListener('fullscreenchange',()=>{$('full').textContent=document.fullscreenElement===app?'退出全屏':'⛶ 全屏';resize()})
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&app.classList.contains('expanded')){app.classList.remove('expanded');$('full').textContent='⛶ 全屏';resize()}else if(!details.open&&e.key==='ArrowLeft'){setStep(step-1)}else if(!details.open&&e.key==='ArrowRight'){setStep(step+1)}})
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&app.classList.contains('expanded')){app.classList.remove('expanded');$('full').textContent='⛶ 全屏';resize()}else if(!details.open&&!compareBox.open&&!quizBox.open&&e.key==='ArrowLeft'){setStep(step-1)}else if(!details.open&&!compareBox.open&&!quizBox.open&&e.key==='ArrowRight'){setStep(step+1)}})
 $('version').textContent='build '+__COMMIT__.slice(0,7)
 new ResizeObserver(resize).observe(canvas)
 setStep(0,true);resize()
