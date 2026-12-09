@@ -9,11 +9,19 @@ type Face = {depth:number; draw:()=>void}
 const app = document.querySelector<HTMLDivElement>('#app')!
 app.innerHTML = `
 <header>
-  <button class="brand" id="libraryopen" aria-label="打开实验目录"><span class="logo">I.</span><div><b>二维数组 · 指针 <span class="brand-chevron">⌄</span></b><small>INTUITION LAB · 实验目录</small></div></button>
-  <span class="edition">实验 02</span>
+  <div class="brand"><span class="logo">I.</span><div><b>二维数组 · 指针</b><small>INTUITION LAB</small></div></div>
+  <md-filled-button id="libraryopen" aria-label="全部关卡，共2关"><svg slot="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>全部关卡</md-filled-button>
   <md-filled-tonal-button id="help">原理</md-filled-tonal-button>
   <md-filled-tonal-button id="full">⛶ 全屏</md-filled-tonal-button>
 </header>
+<section id="home" class="lab-home" aria-labelledby="hometitle" hidden>
+  <div class="home-hero"><span class="kicker">INTUITION LAB · 直觉实验室</span><h1 id="hometitle">选择一个实验</h1><p>先理解原理，再亲手操作。当前共有 2 个关卡。</p></div>
+  <div class="home-cards">
+    <button class="home-card" id="homebasic"><span class="home-num">01</span><span class="home-preview basic-preview" aria-hidden="true"><i>p</i><em>→</em><i>a</i></span><span class="home-card-title">基础指针</span><span class="home-card-desc">地址、指针变量与解引用</span><span class="home-card-bottom">5 个教学步骤 <b>开始学习 ›</b></span></button>
+    <button class="home-card array-card" id="homearray"><span class="home-num">02</span><span class="home-preview array-preview" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="home-card-title">二维数组 · 指针</span><span class="home-card-desc">三维实验、自由选择、步长对比</span><span class="home-card-bottom">5 个教学步骤 <b>开始学习 ›</b></span></button>
+  </div>
+  <div class="home-footer">选择任意关卡即可开始，也可随时返回目录。<span id="homeversion"></span></div>
+</section>
 <main class="workspace">
   <section class="scene" id="scene">
     <div class="codefocus"><div class="codehead"><span>当前表达式</span><code>int b[3][4]</code><span id="stepcount" class="stepcount">1 / 5</span></div><code class="expression" id="expr" aria-live="polite"></code><div class="codefoot"><div class="codecaption" id="codecaption"></div><md-filled-tonal-button class="compare-link" id="compareopen" aria-label="同地址步长对比实验">步长对比 ↗</md-filled-tonal-button></div></div>
@@ -40,9 +48,8 @@ app.innerHTML = `
     <div class="nav"><md-filled-tonal-button id="back">← 上一步</md-filled-tonal-button><md-filled-button id="next"></md-filled-button></div>
   </aside>
 </main>
-<dialog id="librarybox" aria-labelledby="librarytitle"><div class="dialoghead"><span class="kicker">INTUITION LAB</span><button class="dialogclose" id="libraryclose" aria-label="关闭">×</button></div><h2 id="librarytitle">直觉实验目录</h2><p>从变量和地址开始，逐渐进入数组与多级指针。</p><div class="lab-list"><button id="basicopen" class="lab-entry"><span class="lab-num">01</span><span><b>基础指针 · 地址与取值</b><small>理解 &amp;、*、指针变量和间接修改</small></span><span aria-hidden="true">›</span></button><button id="arrayopen" class="lab-entry"><span class="lab-num">02</span><span><b>二维数组 · 指针</b><small>选行 → 选列 → 访问格子</small></span><span aria-hidden="true">›</span></button></div></dialog>
 <dialog id="basicbox" class="basic-lesson" aria-labelledby="basictitle">
-  <div class="dialoghead"><span class="kicker">实验 01 · 基础指针</span><button class="dialogclose" id="basicclose" aria-label="关闭">×</button></div>
+  <div class="dialoghead"><span class="kicker">关卡 01 / 02 · 基础指针</span><md-filled-tonal-button id="basicclose">全部关卡</md-filled-tonal-button></div>
   <div class="basic-progress"><span id="basicstepcount">1 / 5</span><div class="basic-dots" id="basicdots" aria-label="学习进度"></div></div>
   <h2 id="basictitle"></h2>
   <div class="basic-code" id="basiccode" aria-live="polite"></div>
@@ -50,7 +57,7 @@ app.innerHTML = `
   <div class="basic-result" id="basicresult"></div>
   <p id="basicexplain" role="status"></p>
   <div class="basic-nav"><md-filled-tonal-button id="basicprev">← 上一步</md-filled-tonal-button><md-filled-button id="basicnext"></md-filled-button></div>
-  <div class="basic-footer"><button class="basic-textbutton" id="basicback">返回目录</button><span>地址为教学示例</span></div>
+  <div class="basic-footer"><button class="basic-textbutton" id="basicback">← 全部关卡</button><button class="basic-textbutton" id="basictoarray">下一关 · 二维数组 →</button></div>
 </dialog>
 <dialog id="details">
   <h2>加减是同级移动，星号是降级进入。</h2>
@@ -234,26 +241,29 @@ $('help').onclick=()=>details.showModal()
 $('closehelp').onclick=()=>details.close()
 
 const compareBox=$<HTMLDialogElement>('comparebox'),quizBox=$<HTMLDialogElement>('quizbox')
-const libraryBox=$<HTMLDialogElement>('librarybox'),basicBox=$<HTMLDialogElement>('basicbox')
-$('libraryopen').onclick=()=>libraryBox.showModal()
-$('libraryclose').onclick=()=>libraryBox.close()
-$('arrayopen').onclick=()=>libraryBox.close()
-$('basicopen').onclick=()=>{libraryBox.close();basicStep=0;renderBasic();basicBox.showModal()}
-$('basicclose').onclick=()=>basicBox.close()
-$('basicback').onclick=()=>{basicBox.close();libraryBox.showModal()}
+const basicBox=$<HTMLDialogElement>('basicbox')
+function showHome(){if(basicBox.open)basicBox.close();app.classList.add('home-mode');$('home').hidden=false;resize()}
+function openArray(){if(basicBox.open)basicBox.close();app.classList.remove('home-mode');$('home').hidden=true;resize()}
+function openBasic(){showHome();basicStep=0;renderBasic();basicBox.showModal()}
+$('libraryopen').onclick=showHome
+$('homebasic').onclick=openBasic
+$('homearray').onclick=openArray
+$('basicclose').onclick=showHome
+$('basicback').onclick=showHome
+$('basictoarray').onclick=openArray
 let basicStep=0
 const basicSteps=[
  {title:'变量是什么？',code:'int a = 5;',focus:'5',result:'a 的值是 5',explain:'先只看一个盒子：变量 a 是存放整数的空间。',next:'查看 a 的地址'},
  {title:'地址是位置，不是值',code:'&a',focus:'&',result:'&a 得到 1000',explain:'& 表示取地址。a 的值仍然是 5，但它所在的位置是 1000。',next:'把地址存进指针'},
  {title:'指针存的是地址',code:'int *p = &a;',focus:'&a',result:'p 存的是 1000',explain:'int *p 声明指针变量，&a 取得地址并存入 p。声明中的 * 不是读取操作。',next:'通过指针读取'},
  {title:'打 *，沿地址找到数据',code:'*p',focus:'*',result:'读取 *p 得到 5',explain:'表达式中的 * 才是解引用：沿着 p 存储的地址找到 a，读取它的值。',next:'通过指针修改'},
- {title:'改变的是目标，不是指针',code:'*p = 9;',focus:'9',result:'a 变成 9，p 仍是 1000',explain:'沿同一个地址找到 a，把 5 改成 9。指针所存的地址没有改变。',next:'重新学习'}
+ {title:'改变的是目标，不是指针',code:'*p = 9;',focus:'9',result:'a 变成 9，p 仍是 1000',explain:'沿同一个地址找到 a，把 5 改成 9。指针所存的地址没有改变。',next:'进入下一关'}
 ]
 function renderBasic(){
  const lesson=basicSteps[basicStep]
  $('basictitle').textContent=lesson.title;$('basicstepcount').textContent=(basicStep+1)+' / 5'
  const dots=$('basicdots');dots.replaceChildren()
- for(let i=0;i<basicSteps.length;i++){const dot=document.createElement('span');dot.className=i===basicStep?'active':i<basicStep?'done':'';dots.append(dot)}
+ for(let i=0;i<basicSteps.length;i++){const dot=document.createElement('button');dot.type='button';dot.textContent=String(i+1);dot.className=i===basicStep?'active':i<basicStep?'done':'';dot.setAttribute('aria-label','步骤 '+(i+1)+'：'+basicSteps[i].title);dot.setAttribute('aria-current',i===basicStep?'step':'false');dot.onclick=()=>{basicStep=i;renderBasic()};dots.append(dot)}
  const code=$('basiccode');code.replaceChildren()
  const at=lesson.code.indexOf(lesson.focus),mark=document.createElement('mark');mark.textContent=lesson.focus
  code.append(document.createTextNode(lesson.code.slice(0,at)),mark,document.createTextNode(lesson.code.slice(at+lesson.focus.length)))
@@ -278,7 +288,7 @@ function renderBasic(){
  $('basicnext').textContent=lesson.next;$<HTMLButtonElement>('basicprev').disabled=basicStep===0
 }
 $('basicprev').onclick=()=>{basicStep=Math.max(0,basicStep-1);renderBasic()}
-$('basicnext').onclick=()=>{basicStep=(basicStep+1)%basicSteps.length;renderBasic()}
+$('basicnext').onclick=()=>{if(basicStep===basicSteps.length-1){openArray();return}basicStep++;renderBasic()}
 let compareMoved=false,compareRow=0
 function drawComparison(){
  const c=comparison(compareRow),host=$('comparepair');host.replaceChildren()
@@ -344,7 +354,7 @@ $('full').onclick=async()=>{
  catch{app.classList.add('expanded');$('full').textContent='退出全屏';resize()}
 }
 document.addEventListener('fullscreenchange',()=>{$('full').textContent=document.fullscreenElement===app?'退出全屏':'⛶ 全屏';resize()})
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&app.classList.contains('expanded')&&!document.querySelector('dialog[open]')){app.classList.remove('expanded');$('full').textContent='⛶ 全屏';resize()}else if(!details.open&&!compareBox.open&&!quizBox.open&&!libraryBox.open&&!basicBox.open&&e.key==='ArrowLeft'){setStep(step-1)}else if(!details.open&&!compareBox.open&&!quizBox.open&&!libraryBox.open&&!basicBox.open&&e.key==='ArrowRight'){setStep(step+1)}})
-$('version').textContent='build '+__COMMIT__.slice(0,7)
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&app.classList.contains('expanded')&&!document.querySelector('dialog[open]')){app.classList.remove('expanded');$('full').textContent='⛶ 全屏';resize()}else if(!details.open&&!compareBox.open&&!quizBox.open&&!app.classList.contains('home-mode')&&!basicBox.open&&e.key==='ArrowLeft'){setStep(step-1)}else if(!details.open&&!compareBox.open&&!quizBox.open&&!app.classList.contains('home-mode')&&!basicBox.open&&e.key==='ArrowRight'){setStep(step+1)}})
+$('version').textContent='build '+__COMMIT__.slice(0,7);$('homeversion').textContent='build '+__COMMIT__.slice(0,7)
 new ResizeObserver(resize).observe(canvas)
-setStep(0,true);resize()
+setStep(0,true);showHome()
