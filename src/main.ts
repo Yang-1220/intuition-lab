@@ -245,8 +245,8 @@ let basicStep=0
 const basicSteps=[
  {title:'变量是什么？',code:'int a = 5;',focus:'5',result:'a 的值是 5',explain:'先只看一个盒子：变量 a 是存放整数的空间。',next:'查看 a 的地址'},
  {title:'地址是位置，不是值',code:'&a',focus:'&',result:'&a 得到 1000',explain:'& 表示取地址。a 的值仍然是 5，但它所在的位置是 1000。',next:'把地址存进指针'},
- {title:'指针存的是地址',code:'int *p = &a;',focus:'&a',result:'p 存的是 1000',explain:'新建指针变量 p，把 a 的地址存进去。p 自己也有地址（示例为 2000）。',next:'通过指针读取'},
- {title:'打 *，沿地址找到数据',code:'*p',focus:'*',result:'读取 *p 得到 5',explain:'从 p 取出地址 1000，找到 a，再读取其中的值。此时没有修改任何变量。',next:'通过指针修改'},
+ {title:'指针存的是地址',code:'int *p = &a;',focus:'&a',result:'p 存的是 1000',explain:'int *p 声明指针变量，&a 取得地址并存入 p。声明中的 * 不是读取操作。',next:'通过指针读取'},
+ {title:'打 *，沿地址找到数据',code:'*p',focus:'*',result:'读取 *p 得到 5',explain:'表达式中的 * 才是解引用：沿着 p 存储的地址找到 a，读取它的值。',next:'通过指针修改'},
  {title:'改变的是目标，不是指针',code:'*p = 9;',focus:'9',result:'a 变成 9，p 仍是 1000',explain:'沿同一个地址找到 a，把 5 改成 9。指针所存的地址没有改变。',next:'重新学习'}
 ]
 function renderBasic(){
