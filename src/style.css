@@ -218,3 +218,58 @@ header button.brand{border:0;background:transparent;color:inherit;padding:0;text
  .basic-memory{margin:7px 0}.basic-code{margin:5px 0;padding:7px 10px}.basic-cell{padding:8px;gap:3px}
  #basicexplain{min-height:0}.basic-actions{margin-top:5px}
 }
+
+/* V9: progressive disclosure. One operation, one visual focus, one primary action. */
+dialog.basic-lesson{width:min(480px,calc(100vw - 24px));max-width:none;padding:19px;max-height:calc(100dvh - 24px);border-radius:26px}
+.basic-progress{display:flex;align-items:center;gap:10px;margin:12px 0 13px;color:#526783;font:650 12px/1 system-ui,sans-serif}
+.basic-dots{display:flex;gap:5px;flex:1}
+.basic-dots span{height:5px;flex:1;border-radius:99px;background:#e1e8f2}
+.basic-dots span.done{background:#8eb5ef}.basic-dots span.active{background:#175bc2}
+.basic-lesson h2{font-size:clamp(20px,5.6vw,27px);margin:0 0 13px;font-weight:800;line-height:1.3}
+.basic-lesson .basic-code{background:#e9f1fd;color:#153c73;font:750 clamp(22px,6.7vw,32px)/1.35 ui-monospace,monospace;padding:15px 12px;text-align:center;margin:0}
+.basic-code mark{background:#ffda8a;color:#794500;border-radius:6px;padding:1px 2px}
+.basic-stage{min-height:185px;display:grid;grid-template-columns:minmax(0,1fr) 42px minmax(0,1fr);align-items:center;gap:6px;background:#f5f8fc;border-radius:20px;padding:14px 10px;margin:10px 0}
+.basic-stage.stage-0,.basic-stage.stage-1{grid-template-columns:minmax(0,156px);justify-content:center}
+.basic-object{display:flex;flex-direction:column;align-items:center;min-width:0;border-radius:17px;background:#e8edf5;border:2px solid #d8e1ed;padding:12px 5px;color:#49617e}
+.object-name{font:800 23px/1.1 ui-monospace,monospace}
+.object-type{font-size:10px;margin:4px 0 12px}
+.object-value{font:800 clamp(26px,8vw,36px)/1.1 ui-monospace,monospace;letter-spacing:-.04em;color:#304966}
+.object-caption{font-size:10px;margin:4px 0 7px}
+.object-address{font:600 10px/1.3 system-ui,sans-serif;border-top:1px solid #cdd9e8;padding-top:7px;white-space:nowrap}
+.basic-object.active{border-color:#6f9fdf;background:#dceaff;color:#174a92}
+.basic-object.active .object-value{color:#174a92}
+.basic-object.pointer.active{background:#ffedc5;color:#805300;border-color:#edbc63}
+.basic-object.pointer.active .object-value{color:#805300}
+.stage-1 .basic-object.active .object-value{color:#73869e;font-size:28px}
+.stage-1 .object-address{font-size:16px;background:#ffdfa1;border:0;padding:6px;border-radius:9px;color:#774100}
+.pointer-link{display:flex;flex-direction:column;align-items:center;color:#7189ab}
+.pointer-link span{font-size:32px;font-weight:800;line-height:1}
+.pointer-link small{font-size:10px;white-space:nowrap}
+.pointer-link.active{color:#175bc2}
+.stage-3 .basic-object.integer,.stage-4 .basic-object.integer{background:#ddf3e8;color:#205e4c;border-color:#78b6a0}
+.stage-3 .basic-object.integer .object-value,.stage-4 .basic-object.integer .object-value{color:#205e4c}
+.stage-4 .object-value{animation:basic-change .45s ease both}
+@keyframes basic-change{from{transform:scale(.86);opacity:.5}to{transform:scale(1);opacity:1}}
+@media(prefers-reduced-motion:reduce){.stage-4 .object-value{animation:none}}
+.basic-result{font-size:16px;font-weight:800;color:#193c70;line-height:1.45;margin:12px 0 4px}
+.basic-lesson #basicexplain{font-size:14px;color:#445b78;min-height:0;font-weight:500;line-height:1.55;margin:0 0 16px}
+.basic-nav{display:flex;gap:7px}
+.basic-nav md-filled-button{flex:1;min-width:0;--md-filled-button-container-height:44px;--md-filled-button-leading-space:9px;--md-filled-button-trailing-space:9px}
+.basic-nav md-filled-tonal-button{--md-filled-tonal-button-container-height:44px;--md-filled-tonal-button-leading-space:10px;--md-filled-tonal-button-trailing-space:10px}
+.basic-footer{display:flex;justify-content:space-between;align-items:center;margin-top:9px;gap:4px;font-size:10px;color:#64748b}
+.basic-textbutton{border:0;background:transparent;color:#49688e;font:600 12px/1.4 system-ui,sans-serif;cursor:pointer;padding:4px}
+@media(max-height:500px) and (orientation:landscape){
+ dialog.basic-lesson{width:min(680px,calc(100vw - 24px));padding:12px 16px}
+ .basic-lesson[open]{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:14px;row-gap:4px;align-items:center}
+ .basic-lesson .dialoghead,.basic-progress,.basic-lesson h2,.basic-footer{grid-column:1/-1}
+ .basic-progress{margin:2px 0 4px}.basic-lesson h2{font-size:19px;margin:0 0 4px}
+ .basic-lesson .basic-code{grid-column:1;grid-row:4;font-size:24px;padding:9px}
+ .basic-stage{grid-column:2;grid-row:4/7;min-height:130px;margin:0;padding:7px 6px}
+ .basic-object{padding:6px 3px}.object-type{margin:3px 0 6px}.object-caption{margin:2px 0 4px}
+ .basic-result{grid-column:1;grid-row:5;font-size:14px;margin:5px 0 0}
+ .basic-lesson #basicexplain{grid-column:1;grid-row:6;font-size:12px;margin:0 0 4px}
+ .basic-nav{grid-column:1/-1;grid-row:7}
+ .basic-nav md-filled-button,.basic-nav md-filled-tonal-button{--md-filled-button-container-height:36px;--md-filled-tonal-button-container-height:36px}
+ .basic-footer{grid-row:8;margin-top:0}
+}
+@media(max-width:350px){dialog.basic-lesson{padding:14px}.basic-stage{grid-template-columns:minmax(0,1fr) 30px minmax(0,1fr);gap:4px;padding:10px 5px}.object-address{font-size:9px}.basic-nav md-filled-button{--md-filled-button-label-text-size:12px}}
