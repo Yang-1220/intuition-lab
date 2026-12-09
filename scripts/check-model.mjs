@@ -29,3 +29,25 @@ for(let row=0; row<3; row++) {
 for(const pair of [[-1,0],[3,0],[0,-1],[0,4],[1.5,0],[0,NaN]])assert.throws(()=>buildSteps(...pair),RangeError)
 assert.throws(()=>comparison(3),RangeError)
 console.log('Pointer model verified: '+cases+' row/column cases, '+assessmentItems+' assessment items, address invariants and invalid coordinates.')
+
+const extraSrc=await readFile(new URL('../src/extra-lessons.ts',import.meta.url),'utf8')
+const extraJs=ts.transpileModule(extraSrc,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText
+const {linearLesson,doubleLesson}=await import('data:text/javascript;base64,'+Buffer.from(extraJs).toString('base64'))
+for(let i=0;i<4;i++){
+ const steps=linearLesson(i)
+ assert.equal(steps.length,5)
+ assert.equal(steps[2].index,i)
+ assert.equal(steps[2].result,'地址 '+(1000+4*i))
+ assert.equal(steps[3].result,'读取值 '+(10*(i+1)))
+ assert.ok(steps[3].read)
+ assert.ok(steps.every(s=>s.code.includes(s.focus)))
+}
+for(const i of [-1,4,1.5,NaN])assert.throws(()=>linearLesson(i),RangeError)
+const double=doubleLesson()
+assert.equal(double.length,6)
+assert.ok(double.every(s=>s.code.includes(s.focus)))
+assert.deepEqual(double[3].cells.map(c=>c.value),['2000','1000','5'])
+assert.deepEqual(double[5].cells.map(c=>c.value),['2000','1000','9'])
+assert.equal(double[3].cells.find(c=>c.active).name,'p')
+assert.equal(double[4].cells.find(c=>c.active).name,'a')
+console.log('Additional lessons verified: 4 valid array indices, 4 invalid indices, 6 double-pointer steps.')
