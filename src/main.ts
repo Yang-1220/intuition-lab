@@ -41,7 +41,17 @@ app.innerHTML = `
   </aside>
 </main>
 <dialog id="librarybox" aria-labelledby="librarytitle"><div class="dialoghead"><span class="kicker">INTUITION LAB</span><button class="dialogclose" id="libraryclose" aria-label="关闭">×</button></div><h2 id="librarytitle">直觉实验目录</h2><p>从变量和地址开始，逐渐进入数组与多级指针。</p><div class="lab-list"><button id="basicopen" class="lab-entry"><span class="lab-num">01</span><span><b>基础指针 · 地址与取值</b><small>理解 &amp;、*、指针变量和间接修改</small></span><span aria-hidden="true">›</span></button><button id="arrayopen" class="lab-entry"><span class="lab-num">02</span><span><b>二维数组 · 指针</b><small>选行 → 选列 → 访问格子</small></span><span aria-hidden="true">›</span></button></div></dialog>
-<dialog id="basicbox" aria-labelledby="basictitle"><div class="dialoghead"><span class="kicker">实验 01 · 基础指针</span><button class="dialogclose" id="basicclose" aria-label="关闭">×</button></div><h2 id="basictitle">指针不是它指向的值</h2><div class="basic-code" id="basiccode" aria-live="polite"></div><div class="basic-memory" id="basicmemory"></div><p id="basicexplain" role="status"></p><div class="basic-actions"><md-filled-tonal-button id="basicbind">p = &amp;a</md-filled-tonal-button><md-filled-tonal-button id="basicread">读取 *p</md-filled-tonal-button><md-filled-button id="basicwrite">*p = 9</md-filled-button><md-filled-tonal-button id="basicreset">重置</md-filled-tonal-button></div><p class="basic-note">示意地址：a 位于1000，p 位于2000；地址大小与真实机器有关。</p><div class="end"><md-filled-tonal-button id="basicback">返回目录</md-filled-tonal-button></div></dialog>
+<dialog id="basicbox" class="basic-lesson" aria-labelledby="basictitle">
+  <div class="dialoghead"><span class="kicker">实验 01 · 基础指针</span><button class="dialogclose" id="basicclose" aria-label="关闭">×</button></div>
+  <div class="basic-progress"><span id="basicstepcount">1 / 5</span><div class="basic-dots" id="basicdots" aria-label="学习进度"></div></div>
+  <h2 id="basictitle"></h2>
+  <div class="basic-code" id="basiccode" aria-live="polite"></div>
+  <div class="basic-stage" id="basicmemory" aria-label="内存示意"></div>
+  <div class="basic-result" id="basicresult"></div>
+  <p id="basicexplain" role="status"></p>
+  <div class="basic-nav"><md-filled-tonal-button id="basicprev">← 上一步</md-filled-tonal-button><md-filled-button id="basicnext"></md-filled-button></div>
+  <div class="basic-footer"><button class="basic-textbutton" id="basicback">返回目录</button><span>地址为教学示例</span></div>
+</dialog>
 <dialog id="details">
   <h2>加减是同级移动，星号是降级进入。</h2>
   <p>先选行，再进入这行选列，最后进入格子访问数据。笔尖表示起始位置，笔的姿态表示选择的层级。横笔选整行，立笔选一个元素。</p>
@@ -228,21 +238,47 @@ const libraryBox=$<HTMLDialogElement>('librarybox'),basicBox=$<HTMLDialogElement
 $('libraryopen').onclick=()=>libraryBox.showModal()
 $('libraryclose').onclick=()=>libraryBox.close()
 $('arrayopen').onclick=()=>libraryBox.close()
-$('basicopen').onclick=()=>{libraryBox.close();renderBasic();basicBox.showModal()}
+$('basicopen').onclick=()=>{libraryBox.close();basicStep=0;renderBasic();basicBox.showModal()}
 $('basicclose').onclick=()=>basicBox.close()
 $('basicback').onclick=()=>{basicBox.close();libraryBox.showModal()}
-let aValue=5,bound=false,basicAction='init'
+let basicStep=0
+const basicSteps=[
+ {title:'变量是什么？',code:'int a = 5;',focus:'5',result:'a 的值是 5',explain:'先只看一个盒子：变量 a 是存放整数的空间。',next:'查看 a 的地址'},
+ {title:'地址是位置，不是值',code:'&a',focus:'&',result:'&a 得到 1000',explain:'& 表示取地址。a 的值仍然是 5，但它所在的位置是 1000。',next:'把地址存进指针'},
+ {title:'指针存的是地址',code:'int *p = &a;',focus:'&a',result:'p 存的是 1000',explain:'新建指针变量 p，把 a 的地址存进去。p 自己也有地址（示例为 2000）。',next:'通过指针读取'},
+ {title:'打 *，沿地址找到数据',code:'*p',focus:'*',result:'读取 *p 得到 5',explain:'从 p 取出地址 1000，找到 a，再读取其中的值。此时没有修改任何变量。',next:'通过指针修改'},
+ {title:'改变的是目标，不是指针',code:'*p = 9;',focus:'9',result:'a 变成 9，p 仍是 1000',explain:'沿同一个地址找到 a，把 5 改成 9。指针所存的地址没有改变。',next:'重新学习'}
+]
 function renderBasic(){
- const codes:Record<string,string>={init:'int a = 5;\nint *p = NULL;',bind:'p = &a;',read:'*p  // '+aValue,write:'*p = 9;',reset:'int a = 5;\nint *p = NULL;'}
- $('basiccode').textContent=codes[basicAction];const memory=$('basicmemory');memory.replaceChildren();
- for(const item of [{name:'p',address:'2000',value:bound?'1000':'NULL',type:'int*'},{name:'a',address:'1000',value:String(aValue),type:'int'}]){const box=document.createElement('div');box.className='basic-cell '+(item.name==='a'&&bound?'target':'');const name=document.createElement('b');name.textContent=item.name+' · '+item.type;const val=document.createElement('strong');val.textContent=item.value;const addr=document.createElement('small');addr.textContent='自身地址 '+item.address;box.append(name,val,addr);memory.append(box);if(item.name==='p'){const arrow=document.createElement('span');arrow.className='basic-arrow';arrow.textContent=bound?'→':'—';arrow.setAttribute('aria-label',bound?'p 指向 a':'p 尚未指向 a');memory.append(arrow)}}
- $('basicexplain').textContent=basicAction==='bind'?'&a 得到 a 的地址1000，存进 p；p 自身仍在2000。':basicAction==='read'?'*p 沿着存储的地址1000找到 a，读到 '+aValue+'，并不是读到地址本身。':basicAction==='write'?'通过 *p 修改的是 a 的值；p 仍存储1000，指针的指向没有变。':'a 存的是整数5；p 是指针变量，当前为空（NULL）。空指针不能解引用，先绑定地址。'
- for(const id of ['basicread','basicwrite']){if(bound)$(id).removeAttribute('disabled');else $(id).setAttribute('disabled','')}
+ const lesson=basicSteps[basicStep]
+ $('basictitle').textContent=lesson.title;$('basicstepcount').textContent=(basicStep+1)+' / 5'
+ const dots=$('basicdots');dots.replaceChildren()
+ for(let i=0;i<basicSteps.length;i++){const dot=document.createElement('span');dot.className=i===basicStep?'active':i<basicStep?'done':'';dots.append(dot)}
+ const code=$('basiccode');code.replaceChildren()
+ const at=lesson.code.indexOf(lesson.focus),mark=document.createElement('mark');mark.textContent=lesson.focus
+ code.append(document.createTextNode(lesson.code.slice(0,at)),mark,document.createTextNode(lesson.code.slice(at+lesson.focus.length)))
+ const memory=$('basicmemory');memory.replaceChildren();memory.className='basic-stage stage-'+basicStep
+ function cell(name:string,kind:string,value:string,address:string,active:boolean){
+  const box=document.createElement('div');box.className='basic-object '+kind+(active?' active':'')
+  const label=document.createElement('div');label.className='object-name';label.textContent=name
+  const type=document.createElement('small');type.className='object-type';type.textContent=kind==='pointer'?'指针变量':'整数变量'
+  const val=document.createElement('strong');val.className='object-value';val.textContent=value
+  const cap=document.createElement('span');cap.className='object-caption';cap.textContent=kind==='pointer'?'存储的地址':'存储的值'
+  box.append(label,type,val,cap)
+  if(address){const addr=document.createElement('small');addr.className='object-address';addr.textContent='自身地址 '+address;box.append(addr)}
+  return box
+ }
+ if(basicStep>=2){
+  memory.append(cell('p','pointer','1000','2000',basicStep===2))
+  const arrow=document.createElement('div');arrow.className='pointer-link'+(basicStep>=3?' active':'')
+  const line=document.createElement('span');line.textContent='→';const label=document.createElement('small');label.textContent=basicStep===2?'指向':basicStep===3?'读取':'写入';arrow.append(line,label);memory.append(arrow)
+ }
+ memory.append(cell('a','integer',basicStep===4?'9':'5',basicStep>=1?'1000':'',basicStep!==2))
+ $('basicresult').textContent=lesson.result;$('basicexplain').textContent=lesson.explain
+ $('basicnext').textContent=lesson.next;$<HTMLButtonElement>('basicprev').disabled=basicStep===0
 }
-$('basicbind').onclick=()=>{bound=true;basicAction='bind';renderBasic()}
-$('basicread').onclick=()=>{if(bound){basicAction='read';renderBasic()}}
-$('basicwrite').onclick=()=>{if(bound){aValue=9;basicAction='write';renderBasic()}}
-$('basicreset').onclick=()=>{aValue=5;bound=false;basicAction='reset';renderBasic()}
+$('basicprev').onclick=()=>{basicStep=Math.max(0,basicStep-1);renderBasic()}
+$('basicnext').onclick=()=>{basicStep=(basicStep+1)%basicSteps.length;renderBasic()}
 let compareMoved=false,compareRow=0
 function drawComparison(){
  const c=comparison(compareRow),host=$('comparepair');host.replaceChildren()
