@@ -193,13 +193,13 @@ function setStep(n:number,instant=false,replay=false){
  $('addresslabel').textContent=step===4?'读取的值':'示例地址';$('stride').textContent=s.stride;$('type').textContent=s.type;$('compare').textContent=s.note
  $('modelhint').textContent=free?(step<2?'点任意一行选行 · 拖动旋转':step<4?'点当前行的格子选列 · 拖动旋转':'已读取数据 · 可重新实验'):'拖动旋转 · 点击代码重播'
  $('slide').scrollTop=0;$<HTMLButtonElement>('back').disabled=step===0
- $('next').textContent=free?['确认第'+chosenRow+'行','* 降级进入列','确认第'+chosenCol+'列','* 进入格子','↻ 重新实验'][step]:['+'+chosenRow+' 选第'+chosenRow+'行','* 降级进入列','+'+chosenCol+' 选第'+chosenCol+'列','* 进入格子','↻ 重新实验'][step]
+ $('next').textContent=free?['确认第'+chosenRow+'行','* 降级进入列','确认第'+chosenCol+'列','* 进入格子','↻ 重新实验'][step]:['+'+chosenRow+' 选第'+chosenRow+'行','* 降级进入列','+'+chosenCol+' 选第'+chosenCol+'列','* 进入格子','进入下一关'][step]
  Array.from(timeline.children).forEach((b,i)=>{b.classList.toggle('selected',i===step);b.setAttribute('aria-current',i===step?'step':'false');b.setAttribute('aria-label',steps[i].short+' '+steps[i].expr)})
  target=stateFor(step)
  if(raf)cancelAnimationFrame(raf)
  if(instant||matchMedia('(prefers-reduced-motion: reduce)').matches){raf=0;current={...target};draw()}else{if(replay)current=stateFor(Math.max(0,step-1));start={...current};started=performance.now();raf=requestAnimationFrame(animate)}
 }
-$('back').onclick=()=>setStep(step-1);$('next').onclick=()=>setStep(step===4?0:step+1)
+$('back').onclick=()=>setStep(step-1);$('next').onclick=()=>{if(step===4&&!free){openExtra('double');return}setStep(step===4?0:step+1)}
 $('mode').onclick=()=>{free=!free;chosenRow=free?0:1;chosenCol=free?0:2;steps=buildSteps(chosenRow,chosenCol);$('modelabel').textContent=free?'返回引导':'自由实验';app.classList.toggle('free-mode',free);$('mode').setAttribute('aria-pressed',String(free));setStep(0,true)}
 // Intersect the orthographic viewing ray with each cell's 3D bounds.
 function pickCell(clientX:number,clientY:number):{row:number;col:number}|null{
