@@ -2,6 +2,7 @@ import '@material/web/button/filled-button.js'
 import '@material/web/button/filled-tonal-button.js'
 import './style.css'
 import {buildSteps,comparison,questions} from './pointer-model'
+import {linearLesson,doubleLesson} from './extra-lessons'
 
 declare const __COMMIT__: string
 type V = [number,number,number]
@@ -10,15 +11,17 @@ const app = document.querySelector<HTMLDivElement>('#app')!
 app.innerHTML = `
 <header>
   <div class="brand"><span class="logo">I.</span><div><b>二维数组 · 指针</b><small>INTUITION LAB</small></div></div>
-  <md-filled-button id="libraryopen" aria-label="全部关卡，共2关"><svg slot="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>全部关卡</md-filled-button>
+  <md-filled-button id="libraryopen" aria-label="全部关卡，共4关"><svg slot="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>全部关卡</md-filled-button>
   <md-filled-tonal-button id="help">原理</md-filled-tonal-button>
   <md-filled-tonal-button id="full">⛶ 全屏</md-filled-tonal-button>
 </header>
 <section id="home" class="lab-home" aria-labelledby="hometitle" hidden>
-  <div class="home-hero"><span class="kicker">INTUITION LAB · 直觉实验室</span><h1 id="hometitle">选择一个实验</h1><p>先理解原理，再亲手操作。当前共有 2 个关卡。</p></div>
+  <div class="home-hero"><span class="kicker">INTUITION LAB · 直觉实验室</span><h1 id="hometitle">选择一个实验</h1><p>先理解原理，再亲手操作。当前共有 4 个关卡。</p></div>
   <div class="home-cards">
     <button class="home-card" id="homebasic"><span class="home-num">01</span><span class="home-preview basic-preview" aria-hidden="true"><i>p</i><em>→</em><i>a</i></span><span class="home-card-title">基础指针</span><span class="home-card-desc">地址、指针变量与解引用</span><span class="home-card-bottom">5 个教学步骤 <b>开始学习 ›</b></span></button>
-    <button class="home-card array-card" id="homearray"><span class="home-num">02</span><span class="home-preview array-preview" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="home-card-title">二维数组 · 指针</span><span class="home-card-desc">三维实验、自由选择、步长对比</span><span class="home-card-bottom">5 个教学步骤 <b>开始学习 ›</b></span></button>
+    <button class="home-card linear-card" id="homelinear"><span class="home-num">02</span><span class="home-preview linear-preview" aria-hidden="true"><i>10</i><i>20</i><i>30</i><i>40</i></span><span class="home-card-title">一维数组 · 指针</span><span class="home-card-desc">连续地址、移动、取值与数组退化</span><span class="home-card-bottom">5 个教学步骤 <b>开始学习 ›</b></span></button>
+    <button class="home-card array-card" id="homearray"><span class="home-num">03</span><span class="home-preview array-preview" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="home-card-title">二维数组 · 指针</span><span class="home-card-desc">三维实验、自由选择、步长对比</span><span class="home-card-bottom">5 个教学步骤 <b>开始学习 ›</b></span></button>
+    <button class="home-card double-card" id="homedouble"><span class="home-num">04</span><span class="home-preview chain-preview" aria-hidden="true"><i>q</i><em>→</em><i>p</i><em>→</em><i>a</i></span><span class="home-card-title">二级指针</span><span class="home-card-desc">指向指针、两次解引用、间接修改</span><span class="home-card-bottom">6 个教学步骤 <b>开始学习 ›</b></span></button>
   </div>
   <div class="home-footer">选择任意关卡即可开始，也可随时返回目录。<span id="homeversion"></span></div>
 </section>
@@ -49,7 +52,7 @@ app.innerHTML = `
   </aside>
 </main>
 <dialog id="basicbox" class="basic-lesson" aria-labelledby="basictitle">
-  <div class="dialoghead"><span class="kicker">关卡 01 / 02 · 基础指针</span><md-filled-tonal-button id="basicclose">全部关卡</md-filled-tonal-button></div>
+  <div class="dialoghead"><span class="kicker">关卡 01 / 04 · 基础指针</span><md-filled-tonal-button id="basicclose">全部关卡</md-filled-tonal-button></div>
   <div class="basic-progress"><span id="basicstepcount">1 / 5</span><div class="basic-dots" id="basicdots" aria-label="学习进度"></div></div>
   <h2 id="basictitle"></h2>
   <div class="basic-code" id="basiccode" aria-live="polite"></div>
@@ -57,7 +60,18 @@ app.innerHTML = `
   <div class="basic-result" id="basicresult"></div>
   <p id="basicexplain" role="status"></p>
   <div class="basic-nav"><md-filled-tonal-button id="basicprev">← 上一步</md-filled-tonal-button><md-filled-button id="basicnext"></md-filled-button></div>
-  <div class="basic-footer"><button class="basic-textbutton" id="basicback">← 全部关卡</button><button class="basic-textbutton" id="basictoarray">下一关 · 二维数组 →</button></div>
+  <div class="basic-footer"><button class="basic-textbutton" id="basicback">← 全部关卡</button><button class="basic-textbutton" id="basictoarray">下一关 · 一维数组 →</button></div>
+</dialog>
+<dialog id="extrabox" class="basic-lesson extra-lesson" aria-labelledby="extratitle">
+  <div class="dialoghead"><span class="kicker" id="extrakicker"></span><md-filled-tonal-button id="extraclose">全部关卡</md-filled-tonal-button></div>
+  <div class="basic-progress"><span id="extracount"></span><div class="basic-dots" id="extradots" aria-label="学习进度"></div></div>
+  <h2 id="extratitle"></h2>
+  <div class="basic-code" id="extracode" aria-live="polite"></div>
+  <div class="extra-stage" id="extrastage" aria-label="内存示意"></div>
+  <div class="basic-result" id="extraresult" aria-live="polite"></div>
+  <p class="extra-explain" id="extraexplain"></p>
+  <div class="basic-nav"><md-filled-tonal-button id="extraprev">← 上一步</md-filled-tonal-button><md-filled-button id="extranext"></md-filled-button></div>
+  <div class="basic-footer"><button class="basic-textbutton" id="extraback">← 全部关卡</button><span>地址为教学示例</span></div>
 </dialog>
 <dialog id="details">
   <h2>加减是同级移动，星号是降级进入。</h2>
@@ -241,16 +255,18 @@ $('help').onclick=()=>details.showModal()
 $('closehelp').onclick=()=>details.close()
 
 const compareBox=$<HTMLDialogElement>('comparebox'),quizBox=$<HTMLDialogElement>('quizbox')
-const basicBox=$<HTMLDialogElement>('basicbox')
-function showHome(){if(basicBox.open)basicBox.close();app.classList.add('home-mode');$('home').hidden=false;resize()}
-function openArray(){if(basicBox.open)basicBox.close();app.classList.remove('home-mode');$('home').hidden=true;resize()}
+const basicBox=$<HTMLDialogElement>('basicbox'),extraBox=$<HTMLDialogElement>('extrabox')
+function showHome(){if(basicBox.open)basicBox.close();if(extraBox.open)extraBox.close();app.classList.add('home-mode');$('home').hidden=false;resize()}
+function openArray(){if(basicBox.open)basicBox.close();if(extraBox.open)extraBox.close();app.classList.remove('home-mode');$('home').hidden=true;resize()}
 function openBasic(){showHome();basicStep=0;renderBasic();basicBox.showModal()}
 $('libraryopen').onclick=showHome
 $('homebasic').onclick=openBasic
 $('homearray').onclick=openArray
 $('basicclose').onclick=showHome
 $('basicback').onclick=showHome
-$('basictoarray').onclick=openArray
+$('basictoarray').onclick=()=>openExtra('linear')
+$('homelinear').onclick=()=>openExtra('linear')
+$('homedouble').onclick=()=>openExtra('double')
 let basicStep=0
 const basicSteps=[
  {title:'变量是什么？',code:'int a = 5;',focus:'5',result:'a 的值是 5',explain:'先只看一个盒子：变量 a 是存放整数的空间。',next:'查看 a 的地址'},
@@ -288,7 +304,45 @@ function renderBasic(){
  $('basicnext').textContent=lesson.next;$<HTMLButtonElement>('basicprev').disabled=basicStep===0
 }
 $('basicprev').onclick=()=>{basicStep=Math.max(0,basicStep-1);renderBasic()}
-$('basicnext').onclick=()=>{if(basicStep===basicSteps.length-1){openArray();return}basicStep++;renderBasic()}
+$('basicnext').onclick=()=>{if(basicStep===basicSteps.length-1){openExtra('linear');return}basicStep++;renderBasic()}
+let extraKind:'linear'|'double'='linear',extraStep=0,linearIndex=2
+function openExtra(kind:'linear'|'double'){
+ showHome();extraKind=kind;extraStep=0;linearIndex=2;renderExtra();extraBox.showModal()
+}
+function renderExtra(){
+ const lessons=extraKind==='linear'?linearLesson(linearIndex):doubleLesson(),lesson=lessons[extraStep]
+ $('extrakicker').textContent=extraKind==='linear'?'关卡 02 / 04 · 一维数组':'关卡 04 / 04 · 二级指针'
+ $('extracount').textContent=(extraStep+1)+' / '+lessons.length;$('extratitle').textContent=lesson.title
+ const dots=$('extradots');dots.replaceChildren()
+ lessons.forEach((item,i)=>{const b=document.createElement('button');b.type='button';b.textContent=String(i+1);b.className=i===extraStep?'active':i<extraStep?'done':'';b.setAttribute('aria-label','步骤 '+(i+1)+'：'+item.title);b.setAttribute('aria-current',i===extraStep?'step':'false');b.onclick=()=>{extraStep=i;renderExtra()};dots.append(b)})
+ const code=$('extracode');code.replaceChildren();const at=lesson.code.indexOf(lesson.focus),mark=document.createElement('mark');mark.textContent=lesson.focus;code.append(document.createTextNode(lesson.code.slice(0,at)),mark,document.createTextNode(lesson.code.slice(at+lesson.focus.length)))
+ const stage=$('extrastage');stage.replaceChildren();stage.className='extra-stage '+extraKind+'-stage'
+ if(extraKind==='linear'){
+  const lane=document.createElement('div');lane.className='linear-lane'
+  const cap=document.createElement('div');cap.className='linear-label';cap.textContent=lesson.whole?'完整数组 a[4]':lesson.read?'访问选中的格子':'指针定位到第 '+lesson.index+' 格';stage.append(cap)
+  for(let i=0;i<4;i++){
+   const button=document.createElement('button');button.type='button';button.className='linear-cell'+(lesson.whole||lesson.index===i?' selected':'')+(lesson.read&&lesson.index===i?' read':'');const idx=document.createElement('small');idx.textContent='a['+i+']';const val=document.createElement('strong');val.textContent=String((i+1)*10);const addr=document.createElement('small');addr.textContent=String(1000+i*4);button.append(idx,val,addr)
+   button.disabled=extraStep!==2&&extraStep!==3
+   if(!button.disabled){button.setAttribute('aria-label','选择第 '+i+' 格');button.setAttribute('aria-pressed',String(lesson.index===i));button.onclick=()=>{linearIndex=i;renderExtra()}}
+   lane.append(button)
+  }
+  stage.append(lane)
+  const note=document.createElement('small');note.className='stage-note';note.textContent=extraStep===2||extraStep===3?'点击格子，改变偏移量':'每格下方的数字是示例地址';stage.append(note)
+ }else{
+  const chain=document.createElement('div');chain.className='double-chain'
+  lesson.cells.forEach((item,i)=>{
+   const obj=document.createElement('div');obj.className='chain-cell'+(item.active?' selected':'')
+   const name=document.createElement('b');name.textContent=item.name;const type=document.createElement('small');type.textContent=item.type;const value=document.createElement('strong');value.textContent=item.value;const cap=document.createElement('small');cap.textContent=item.type==='int'?'值':'存储地址';const addr=document.createElement('small');addr.className='chain-address';addr.textContent='自身 '+item.address;obj.append(name,type,value,cap,addr);chain.append(obj)
+   if(i<lesson.cells.length-1){const link=document.createElement('span');link.className='chain-link';link.textContent='→';const label=document.createElement('small');label.textContent=item.arrow||'指向';link.append(label);chain.append(link)}
+  });stage.append(chain)
+  const note=document.createElement('small');note.className='stage-note';note.textContent='蓝色高亮：当前操作的对象';stage.append(note)
+ }
+ $('extraresult').textContent=lesson.result;$('extraexplain').textContent=lesson.explain
+ $('extranext').textContent=extraKind==='linear'&&extraStep===lessons.length-1?'进入二维数组':lesson.next;$<HTMLButtonElement>('extraprev').disabled=extraStep===0
+}
+$('extraclose').onclick=showHome;$('extraback').onclick=showHome
+$('extraprev').onclick=()=>{extraStep=Math.max(0,extraStep-1);renderExtra()}
+$('extranext').onclick=()=>{const last=(extraKind==='linear'?linearLesson(linearIndex):doubleLesson()).length-1;if(extraStep<last){extraStep++;renderExtra()}else if(extraKind==='linear')openArray();else showHome()}
 let compareMoved=false,compareRow=0
 function drawComparison(){
  const c=comparison(compareRow),host=$('comparepair');host.replaceChildren()
@@ -354,7 +408,7 @@ $('full').onclick=async()=>{
  catch{app.classList.add('expanded');$('full').textContent='退出全屏';resize()}
 }
 document.addEventListener('fullscreenchange',()=>{$('full').textContent=document.fullscreenElement===app?'退出全屏':'⛶ 全屏';resize()})
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&app.classList.contains('expanded')&&!document.querySelector('dialog[open]')){app.classList.remove('expanded');$('full').textContent='⛶ 全屏';resize()}else if(!details.open&&!compareBox.open&&!quizBox.open&&!app.classList.contains('home-mode')&&!basicBox.open&&e.key==='ArrowLeft'){setStep(step-1)}else if(!details.open&&!compareBox.open&&!quizBox.open&&!app.classList.contains('home-mode')&&!basicBox.open&&e.key==='ArrowRight'){setStep(step+1)}})
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&app.classList.contains('expanded')&&!document.querySelector('dialog[open]')){app.classList.remove('expanded');$('full').textContent='⛶ 全屏';resize()}else if(!details.open&&!compareBox.open&&!quizBox.open&&!app.classList.contains('home-mode')&&!basicBox.open&&!extraBox.open&&e.key==='ArrowLeft'){setStep(step-1)}else if(!details.open&&!compareBox.open&&!quizBox.open&&!app.classList.contains('home-mode')&&!basicBox.open&&!extraBox.open&&e.key==='ArrowRight'){setStep(step+1)}})
 $('version').textContent='build '+__COMMIT__.slice(0,7);$('homeversion').textContent='build '+__COMMIT__.slice(0,7)
 new ResizeObserver(resize).observe(canvas)
 setStep(0,true);showHome()
