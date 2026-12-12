@@ -3,6 +3,7 @@ import '@material/web/button/filled-tonal-button.js'
 import './style.css'
 import {buildSteps,comparison,questions} from './pointer-model'
 import {linearLesson,doubleLesson} from './extra-lessons'
+import {electronicsQuestions,electronicsResult} from './electronics-quiz'
 
 declare const __COMMIT__: string
 type V = [number,number,number]
@@ -11,17 +12,18 @@ const app = document.querySelector<HTMLDivElement>('#app')!
 app.innerHTML = `
 <header>
   <div class="brand"><span class="logo">I.</span><div><b>二维数组 · 指针</b><small>INTUITION LAB</small></div></div>
-  <md-filled-button id="libraryopen" aria-label="全部关卡，共4关"><svg slot="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>全部关卡</md-filled-button>
+  <md-filled-button id="libraryopen" aria-label="全部实验，共5个"><svg slot="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>全部关卡</md-filled-button>
   <md-filled-tonal-button id="help">原理</md-filled-tonal-button>
   <md-filled-tonal-button id="full">⛶ 全屏</md-filled-tonal-button>
 </header>
 <section id="home" class="lab-home" aria-labelledby="hometitle" hidden>
-  <div class="home-hero"><span class="kicker">INTUITION LAB · 直觉实验室</span><h1 id="hometitle">选择一个实验</h1><p>先理解原理，再亲手操作。当前共有 4 个关卡。</p></div>
+  <div class="home-hero"><span class="kicker">INTUITION LAB · 直觉实验室</span><h1 id="hometitle">选择一个实验</h1><p>先理解原理，再亲手操作。当前有 4 个指针关卡和 1 个电子直觉小测。</p></div>
   <div class="home-cards">
     <button class="home-card" id="homebasic"><span class="home-num">01</span><span class="home-preview basic-preview" aria-hidden="true"><i>p</i><em>→</em><i>a</i></span><span class="home-card-title">基础指针</span><span class="home-card-desc">地址、指针变量与解引用</span><span class="home-card-bottom">5 个教学步骤 <b>开始学习 ›</b></span></button>
     <button class="home-card linear-card" id="homelinear"><span class="home-num">02</span><span class="home-preview linear-preview" aria-hidden="true"><i>10</i><i>20</i><i>30</i><i>40</i></span><span class="home-card-title">一维数组 · 指针</span><span class="home-card-desc">连续地址、移动、取值与数组退化</span><span class="home-card-bottom">5 个教学步骤 <b>开始学习 ›</b></span></button>
     <button class="home-card array-card" id="homearray"><span class="home-num">03</span><span class="home-preview array-preview" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="home-card-title">二维数组 · 指针</span><span class="home-card-desc">三维实验、自由选择、步长对比</span><span class="home-card-bottom">5 个教学步骤 <b>开始学习 ›</b></span></button>
     <button class="home-card double-card" id="homedouble"><span class="home-num">04</span><span class="home-preview chain-preview" aria-hidden="true"><i>q</i><em>→</em><i>p</i><em>→</em><i>a</i></span><span class="home-card-title">二级指针</span><span class="home-card-desc">指向指针、两次解引用、间接修改</span><span class="home-card-bottom">6 个教学步骤 <b>开始学习 ›</b></span></button>
+    <button class="home-card electronics-card" id="homeelectronics"><span class="home-num">测</span><span class="home-preview electronics-preview" aria-hidden="true"><i>R∥R</i><em>·</em><i>τ</i><em>·</em><i>dB</i></span><span class="home-card-title">电子直觉小测</span><span class="home-card-desc">并联、时间常数、LED、分贝与元器件认图</span><span class="home-card-bottom">6 道题 · 约 2 分钟 <b>开始小测 ›</b></span></button>
   </div>
   <div class="home-footer">选择任意关卡即可开始，也可随时返回目录。<span id="homeversion"></span></div>
 </section>
@@ -72,6 +74,14 @@ app.innerHTML = `
   <p class="extra-explain" id="extraexplain"></p>
   <div class="basic-nav"><md-filled-tonal-button id="extraprev">← 上一步</md-filled-tonal-button><md-filled-button id="extranext"></md-filled-button></div>
   <div class="basic-footer"><button class="basic-textbutton" id="extraback">← 全部关卡</button><span>地址为教学示例</span></div>
+</dialog>
+<dialog id="electronicsbox" class="basic-lesson electronics-lesson" aria-labelledby="electronicstitle">
+  <div class="dialoghead"><span class="kicker" id="electronicsprogress">电子直觉小测</span><md-filled-tonal-button id="electronicsclose">全部实验</md-filled-tonal-button></div>
+  <div class="basic-progress"><span id="electronicscount">准备开始</span><div class="basic-dots" id="electronicsdots" aria-label="小测进度"></div></div>
+  <h2 id="electronicstitle">先凭直觉选，再看解释</h2>
+  <div id="electronicsbody"></div>
+  <p class="quizfeedback" id="electronicsfeedback" role="status"></p>
+  <div class="basic-nav"><md-filled-tonal-button id="electronicsback">← 全部实验</md-filled-tonal-button><md-filled-button id="electronicsnext">开始小测</md-filled-button></div>
 </dialog>
 <dialog id="details">
   <h2>加减是同级移动，星号是降级进入。</h2>
@@ -255,9 +265,9 @@ $('help').onclick=()=>details.showModal()
 $('closehelp').onclick=()=>details.close()
 
 const compareBox=$<HTMLDialogElement>('comparebox'),quizBox=$<HTMLDialogElement>('quizbox')
-const basicBox=$<HTMLDialogElement>('basicbox'),extraBox=$<HTMLDialogElement>('extrabox')
-function showHome(){if(basicBox.open)basicBox.close();if(extraBox.open)extraBox.close();app.classList.add('home-mode');$('home').hidden=false;resize()}
-function openArray(){if(basicBox.open)basicBox.close();if(extraBox.open)extraBox.close();app.classList.remove('home-mode');$('home').hidden=true;resize()}
+const basicBox=$<HTMLDialogElement>('basicbox'),extraBox=$<HTMLDialogElement>('extrabox'),electronicsBox=$<HTMLDialogElement>('electronicsbox')
+function showHome(){if(basicBox.open)basicBox.close();if(extraBox.open)extraBox.close();if(electronicsBox.open)electronicsBox.close();app.classList.add('home-mode');$('home').hidden=false;resize()}
+function openArray(){if(basicBox.open)basicBox.close();if(extraBox.open)extraBox.close();if(electronicsBox.open)electronicsBox.close();app.classList.remove('home-mode');$('home').hidden=true;resize()}
 function openBasic(){showHome();basicStep=0;renderBasic();basicBox.showModal()}
 $('libraryopen').onclick=showHome
 $('homebasic').onclick=openBasic
@@ -267,6 +277,105 @@ $('basicback').onclick=showHome
 $('basictoarray').onclick=()=>openExtra('linear')
 $('homelinear').onclick=()=>openExtra('linear')
 $('homedouble').onclick=()=>openExtra('double')
+$('homeelectronics').onclick=openElectronics
+
+let electronicsIndex=-1,electronicsScore=0,electronicsAnswered=false
+const electronicsResults:boolean[]=[]
+function renderElectronicsDots(){
+ const dots=$('electronicsdots');dots.replaceChildren()
+ electronicsQuestions.forEach((_,i)=>{
+  const dot=document.createElement('span')
+  dot.className=i<electronicsResults.length?(electronicsResults[i]?'done':'missed'):i===electronicsIndex?'active':''
+  dot.setAttribute('aria-label','第 '+(i+1)+' 题'+(i<electronicsResults.length?(electronicsResults[i]?'答对':'答错'):''))
+  dots.append(dot)
+ })
+}
+function openElectronics(){
+ showHome();electronicsIndex=-1;electronicsScore=0;electronicsAnswered=false;electronicsResults.length=0
+ $('electronicsprogress').textContent='电子直觉小测'
+ $('electronicscount').textContent='6 道题 · 约 2 分钟'
+ $('electronicstitle').textContent='先凭直觉选，再看解释'
+ const body=$('electronicsbody');body.replaceChildren()
+ const intro=document.createElement('div');intro.className='electronics-intro'
+ intro.innerHTML='<p>并联、时间常数、LED、电池、分贝、元器件认图——每题答完立刻讲解。</p><p>答错也没关系，错题才是实验室里最有用的样本。</p>'
+ body.append(intro)
+ const feedback=$('electronicsfeedback');feedback.textContent='';feedback.className='quizfeedback'
+ $('electronicsnext').textContent='开始小测';$('electronicsnext').removeAttribute('disabled')
+ renderElectronicsDots();electronicsBox.showModal()
+}
+function renderElectronicsQuestion(){
+ const q=electronicsQuestions[electronicsIndex];electronicsAnswered=false
+ $('electronicsprogress').textContent='电子直觉小测 · '+q.tag
+ $('electronicscount').textContent=(electronicsIndex+1)+' / '+electronicsQuestions.length
+ $('electronicstitle').textContent=q.text
+ const body=$('electronicsbody');body.replaceChildren()
+ const sketch=document.createElement('div');sketch.className='electronics-sketch';sketch.innerHTML=q.sketch;body.append(sketch)
+ const options=document.createElement('div');options.className='electronics-options'
+ q.options.forEach((option,i)=>{
+  const button=document.createElement('button');button.type='button';button.className='quizoption electronics-option'
+  const letter=document.createElement('span');letter.className='electronics-letter';letter.textContent='ABC'[i]
+  const label=document.createElement('span');label.textContent=option
+  const mark=document.createElement('span');mark.className='electronics-mark';mark.setAttribute('aria-hidden','true')
+  button.append(letter,label,mark)
+  button.onclick=()=>answerElectronics(i)
+  options.append(button)
+ })
+ body.append(options)
+ const feedback=$('electronicsfeedback');feedback.textContent='';feedback.className='quizfeedback'
+ const next=$('electronicsnext');next.textContent=electronicsIndex===electronicsQuestions.length-1?'看结果':'下一题';next.setAttribute('disabled','')
+ renderElectronicsDots()
+}
+function answerElectronics(picked:number){
+ if(electronicsAnswered||electronicsIndex<0)return
+ electronicsAnswered=true
+ const q=electronicsQuestions[electronicsIndex],correct=picked===q.answer
+ if(correct)electronicsScore++
+ electronicsResults[electronicsIndex]=correct
+ const buttons=Array.from($('electronicsbody').querySelectorAll<HTMLButtonElement>('.electronics-option'))
+ buttons.forEach((button,i)=>{
+  button.disabled=true
+  const mark=button.querySelector('.electronics-mark')
+  if(i===q.answer){button.classList.add('correct');if(mark)mark.textContent='✓'}
+  else if(i===picked){button.classList.add('incorrect');if(mark)mark.textContent='✗'}
+  else button.classList.add('dim')
+ })
+ const feedback=$('electronicsfeedback')
+ feedback.textContent=(correct?'对了，就是它。':'差一点，正确答案是「'+q.options[q.answer]+'」。')+q.explain
+ feedback.className='quizfeedback '+(correct?'success':'retry')
+ $('electronicsnext').removeAttribute('disabled')
+ renderElectronicsDots()
+}
+function renderElectronicsResult(){
+ const result=electronicsResult(electronicsScore)
+ $('electronicsprogress').textContent='电子直觉小测 · 完成'
+ $('electronicscount').textContent=electronicsScore+' / '+electronicsQuestions.length
+ $('electronicstitle').textContent=result.title
+ const body=$('electronicsbody');body.replaceChildren()
+ const score=document.createElement('div');score.className='quizscore';score.textContent=electronicsScore+' / '+electronicsQuestions.length;body.append(score)
+ const dots=document.createElement('div');dots.className='electronics-result-dots';dots.setAttribute('aria-label','每道题的答题情况')
+ electronicsResults.forEach((ok,i)=>{
+  const dot=document.createElement('span');dot.className=ok?'ok':'no';dot.textContent=ok?'✓':'✗';dot.setAttribute('aria-label','第 '+(i+1)+' 题'+(ok?'答对':'答错'));dots.append(dot)
+ })
+ body.append(dots)
+ const feedback=$('electronicsfeedback');feedback.textContent=result.comment;feedback.className='quizfeedback success'
+ $('electronicsnext').textContent='再来一遍';$('electronicsnext').removeAttribute('disabled')
+ renderElectronicsDots()
+}
+$('electronicsclose').onclick=showHome
+$('electronicsback').onclick=showHome
+$('electronicsnext').onclick=()=>{
+ if(electronicsIndex<0){electronicsIndex=0;renderElectronicsQuestion();return}
+ if(electronicsIndex===electronicsQuestions.length){electronicsIndex=0;electronicsScore=0;electronicsResults.length=0;renderElectronicsQuestion();return}
+ if(!electronicsAnswered)return
+ electronicsIndex++
+ if(electronicsIndex===electronicsQuestions.length)renderElectronicsResult()
+ else renderElectronicsQuestion()
+}
+electronicsBox.addEventListener('keydown',e=>{
+ if(electronicsIndex<0||electronicsIndex>=electronicsQuestions.length||electronicsAnswered)return
+ const map:Record<string,number>={'1':0,'2':1,'3':2,a:0,b:1,c:2,A:0,B:1,C:2}
+ if(e.key in map)answerElectronics(map[e.key])
+})
 let basicStep=0
 const basicSteps=[
  {title:'变量是什么？',code:'int a = 5;',focus:'5',result:'a 的值是 5',explain:'先只看一个盒子：变量 a 是存放整数的空间。',next:'查看 a 的地址'},
@@ -408,7 +517,7 @@ $('full').onclick=async()=>{
  catch{app.classList.add('expanded');$('full').textContent='退出全屏';resize()}
 }
 document.addEventListener('fullscreenchange',()=>{$('full').textContent=document.fullscreenElement===app?'退出全屏':'⛶ 全屏';resize()})
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&app.classList.contains('expanded')&&!document.querySelector('dialog[open]')){app.classList.remove('expanded');$('full').textContent='⛶ 全屏';resize()}else if(!details.open&&!compareBox.open&&!quizBox.open&&!app.classList.contains('home-mode')&&!basicBox.open&&!extraBox.open&&e.key==='ArrowLeft'){setStep(step-1)}else if(!details.open&&!compareBox.open&&!quizBox.open&&!app.classList.contains('home-mode')&&!basicBox.open&&!extraBox.open&&e.key==='ArrowRight'){setStep(step+1)}})
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&app.classList.contains('expanded')&&!document.querySelector('dialog[open]')){app.classList.remove('expanded');$('full').textContent='⛶ 全屏';resize()}else if(!details.open&&!compareBox.open&&!quizBox.open&&!app.classList.contains('home-mode')&&!basicBox.open&&!extraBox.open&&!electronicsBox.open&&e.key==='ArrowLeft'){setStep(step-1)}else if(!details.open&&!compareBox.open&&!quizBox.open&&!app.classList.contains('home-mode')&&!basicBox.open&&!extraBox.open&&!electronicsBox.open&&e.key==='ArrowRight'){setStep(step+1)}})
 $('version').textContent='build '+__COMMIT__.slice(0,7);$('homeversion').textContent='build '+__COMMIT__.slice(0,7)
 new ResizeObserver(resize).observe(canvas)
 setStep(0,true);showHome()

@@ -51,3 +51,20 @@ assert.deepEqual(double[5].cells.map(c=>c.value),['2000','1000','9'])
 assert.equal(double[3].cells.find(c=>c.active).name,'p')
 assert.equal(double[4].cells.find(c=>c.active).name,'a')
 console.log('Additional lessons verified: 4 valid array indices, 4 invalid indices, 6 double-pointer steps.')
+
+const electronicsSrc=await readFile(new URL('../src/electronics-quiz.ts',import.meta.url),'utf8')
+const electronicsJs=ts.transpileModule(electronicsSrc,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText
+const {electronicsQuestions,electronicsResult}=await import('data:text/javascript;base64,'+Buffer.from(electronicsJs).toString('base64'))
+assert.equal(electronicsQuestions.length,6)
+assert.deepEqual(electronicsQuestions.map(q=>q.options[q.answer]),['变成 10mA','63%','不会，通常涨得比两倍还多','电压不变，容量约翻倍','+3 dB','二极管'])
+for(const q of electronicsQuestions){
+ assert.equal(q.options.length,3)
+ assert.equal(new Set(q.options).size,3)
+ assert.ok(q.tag.length>0&&q.text.length>0&&q.explain.length>0&&q.sketch.includes('<svg'))
+}
+for(let score=0;score<=6;score++){
+ const result=electronicsResult(score)
+ assert.ok(result.title.length>0&&result.comment.length>0)
+}
+for(const score of [-1,7,1.5,NaN])assert.throws(()=>electronicsResult(score),RangeError)
+console.log('Electronics quiz verified: 6 questions, unique options, answers, explanations, sketches and result bands.')

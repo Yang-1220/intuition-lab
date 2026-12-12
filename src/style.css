@@ -367,3 +367,48 @@ header #help,header #full{--md-filled-tonal-button-leading-space:8px;--md-filled
  .chain-cell strong,.linear-cell strong{font-size:22px}.chain-cell b{font-size:18px}
 }
 @media(max-width:350px){.chain-cell strong{font-size:19px}.chain-cell small{font-size:9px}.chain-link{font-size:17px}.chain-link small{font-size:8px}.double-chain{gap:2px}.extra-stage{padding:10px 5px}}
+
+/* V12: electronics intuition quiz, integrated as a home card + dialog. */
+.home-card.electronics-card{background:#ffe3d3;color:#7a3b16;grid-column:1/-1}
+.electronics-preview{gap:7px}
+.electronics-preview i{display:grid;place-items:center;min-width:0;height:52px;padding:0 14px;border-radius:14px;background:#fff9;font:800 24px/1 ui-monospace,monospace;font-style:normal;box-shadow:0 3px 0 #c98a5f66}
+.electronics-preview em{font:750 22px/1 system-ui,sans-serif;font-style:normal}
+.electronics-lesson h2{overflow-wrap:anywhere}
+.electronics-intro{background:#fff4e8;border-radius:18px;padding:15px 16px;margin:4px 0 12px}
+.electronics-intro p{font-size:14px;line-height:1.6;color:#6b4429;margin:0}
+.electronics-intro p+p{margin-top:8px}
+.electronics-sketch{background:#f5f8fc;border-radius:18px;padding:10px 8px 4px;margin:0 0 12px;overflow:hidden}
+.electronics-sketch svg{display:block;width:100%;height:auto;max-height:150px}
+.electronics-sketch text{font:600 14px system-ui,sans-serif;fill:#49617e}
+.electronics-sketch .eq-strong{font-weight:800;fill:#7a3b16}
+.eq-wire,.eq-accent,.eq-dash{fill:none;stroke:#8494a9;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.eq-accent{stroke:#d97742}
+.eq-dash{stroke-dasharray:5 5;stroke-width:1.8}
+.eq-node{fill:#d97742}
+.eq-bar{fill:#b9cfe9}
+.eq-bar-strong{fill:#f2b27d}
+.electronics-options{display:grid;gap:8px;margin:0 0 12px}
+.electronics-option{display:grid;grid-template-columns:30px minmax(0,1fr) 22px;align-items:center;gap:10px;width:100%}
+.electronics-letter{display:grid;place-items:center;width:30px;height:30px;border:1.5px solid #b9c9de;border-radius:50%;font:800 13px/1 ui-monospace,monospace;color:#526783}
+.electronics-option.correct .electronics-letter{border-color:#4f9d7d;color:#176346}
+.electronics-option.incorrect .electronics-letter{border-color:#c96a55;color:#8b392b}
+.electronics-option.dim{opacity:.55}
+.electronics-mark{text-align:center;font-weight:800}
+.electronics-result-dots{display:flex;justify-content:center;gap:7px;margin:12px 0 4px}
+.electronics-result-dots span{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;font-weight:800;background:#d6f2e5;color:#176346}
+.electronics-result-dots span.no{background:#ffe4dc;color:#8b392b}
+.basic-dots span.missed{background:#e5a08d}
+@media(max-width:720px) and (orientation:portrait){
+ .home-card.electronics-card{grid-column:auto}
+ .electronics-preview i{height:36px;padding:0 7px;font-size:15px;border-radius:9px}
+ .electronics-preview{gap:3px}.electronics-preview em{font-size:13px}
+ .electronics-sketch{padding:6px 4px 2px}
+ .electronics-option{grid-template-columns:27px minmax(0,1fr) 18px;gap:8px;padding:11px}
+ .electronics-letter{width:27px;height:27px}
+}
+@media(max-height:500px) and (orientation:landscape){
+ .electronics-lesson[open]{display:block}
+ .electronics-sketch svg{max-height:96px}
+ .electronics-options{gap:5px;margin-bottom:7px}
+ .electronics-intro{padding:10px 12px;margin-bottom:7px}
+}
