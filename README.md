@@ -1,6 +1,6 @@
 # Intuition Lab
 
-直觉实验室：面向“看懂三维结构与原理”的交互教学站。
+直觉实验室：面向“看懂三维结构与原理”的交互教学站，包含 4 个指针关卡和 1 个 6 题电子直觉小测。
 
 - 线上：https://intuition.xiaoyanglab.xyz
 - 技术栈：Vite + TypeScript + Material Web（自研三维投影，后续按需要评估 Three.js）
